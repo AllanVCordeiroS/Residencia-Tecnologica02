@@ -86,7 +86,7 @@ test('adapts sources, joins finance by unit ID, preserves financial origin and a
   assert.equal(result.complete, false);
   finance[0].demonstrativo = false;
   finance[0].status = 'Realizado';
-  assert.equal(data.buildReportRecords([], [], [], [], units, '2026-11-26', finance)[0].source, 'Cadastro local em memória');
+  assert.equal(data.buildReportRecords([], [], [], [], units, '2026-11-26', finance)[0].source, 'Cadastro local persistido');
   assert.equal(data.buildReportRecords([], [], [], [], units, '2026-11-26', finance)[0].attention, false);
 });
 
@@ -216,6 +216,7 @@ test('evolution renders a category-specific selector, accessible table and hones
   vm.runInNewContext(compiled, { module: loaded, exports: loaded.exports, require: specifier => {
     if (specifier === './reportData') return data;
     if (specifier === '@/components/financeiro/financeMath') return load('../financeiro/financeMath');
+    if (specifier === "@/components/ui/MeasuredChart") return { default: ({ children }) => children, __esModule: true };
     return require(specifier);
   } }, { filename });
   const render = props => renderToStaticMarkup(React.createElement(loaded.exports.default, { records: rows, previous: [], range: null, previousRange: null, category: 'Tarefas', ...props }));

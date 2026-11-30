@@ -92,6 +92,9 @@ export const unitTypeSchema = z.enum(["Filial", "Matriz"]);
 export const dueLevelSchema = z.enum(["critical", "warning"]);
 
 export const legalDocumentSchema = z.object({
+  createdAt: z.iso.datetime().optional(),
+  updatedAt: z.iso.datetime().optional(),
+  issuedAt: z.iso.date().optional(),
   id: z.number(),
   title: z.string(),
   category: z.string(),

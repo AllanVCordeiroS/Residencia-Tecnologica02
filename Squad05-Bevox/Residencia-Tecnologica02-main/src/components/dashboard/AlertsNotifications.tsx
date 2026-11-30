@@ -41,7 +41,7 @@ export default function AlertsNotifications({ alertas, dataReferencia }: { alert
         <p className="py-12 text-center text-[13px] text-slate-500 dark:text-foreground-muted">Nenhum alerta no momento.</p>
       ) : (
         <ul className="mt-1">
-          {alertas.map((a) => {
+          {alertas.slice(0, 5).map((a) => {
             const { Icone, tile } = ESTILO[a.tipo];
             return (
               <li key={a.id} className="flex items-start gap-3 border-b border-line py-3.5 last:border-0">

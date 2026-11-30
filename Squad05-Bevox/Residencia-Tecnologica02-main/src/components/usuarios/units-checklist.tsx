@@ -1,7 +1,8 @@
 "use client";
 
 import { Building2 } from "lucide-react";
-import { UNIDADES } from "@/lib/usuarios-mock";
+import { useUnitsQuery } from "@/hooks/queries/useUnitsQuery";
+import { UNIDADES as LEGACY_UNITS } from "@/lib/usuarios-mock";
 
 interface Props {
   selecionadas: string[];
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export function UnitsChecklist({ selecionadas, onChange }: Props) {
+  const units = useUnitsQuery();
+  const UNIDADES = [...new Set([...(units.data ?? []).map(unit => unit.nome), ...LEGACY_UNITS])];
   const todas = selecionadas.length === UNIDADES.length;
 
   const toggleTodas = () => onChange(todas ? [] : [...UNIDADES]);

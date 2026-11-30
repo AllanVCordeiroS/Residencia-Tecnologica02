@@ -15,6 +15,7 @@ export type OccurrenceStatus =
   | "Apuração";
 
 export interface OccurrenceFile {
+  blob?: Blob;
   name: string;
   size: number;
   type: string;

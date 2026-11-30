@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -23,12 +24,12 @@ function sourceLoader(overrides = {}, globals = {}) {
     if (cache.has(filename)) return cache.get(filename).exports;
     const loaded = { exports: {} };
     cache.set(filename, loaded);
-    const code = ts.transpileModule(readFileSync(filename, "utf8"), {
+    const code = ts.transpileModule(readFileSync(filename, "utf8").replace("new DemoDatabase()", "new DemoDatabase(" + JSON.stringify("test-" + crypto.randomUUID()) + ")"), {
       fileName: filename,
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
     }).outputText;
     vm.runInNewContext(code, {
-      module: loaded, exports: loaded.exports, structuredClone, crypto, ...globals,
+      module: loaded, exports: loaded.exports, structuredClone, Blob, File, URL, indexedDB, IDBKeyRange, setTimeout, clearTimeout, Event, crypto, ...globals,
       require(name) {
         assert.doesNotMatch(name, /auth-cookie|\/auth(?:\/|$)|\/session(?:\/|$)|next\/navigation/);
         if (Object.hasOwn(overrides, name)) return overrides[name];
@@ -158,7 +159,7 @@ async function registrationFixture() {
     "next/link": { default: Link, __esModule: true },
     "@/components/usuarios/form-section": { Field: () => null },
     "@tanstack/react-query": { useQuery: (options) => { query = options; return { data: client.getQueryData(options.queryKey), isPending: false, isError: false }; } },
-  }, { document, window: { localStorage: storage, sessionStorage: storage }, requestAnimationFrame: (callback) => callback() });
+  }, { document, window: { localStorage: storage, sessionStorage: storage, dispatchEvent: () => true }, requestAnimationFrame: (callback) => callback() });
   load(hookPath).useRegistrationUnitsQuery();
   const units = await client.fetchQuery(query);
   values.unidadeId = units[0].id;
@@ -171,7 +172,11 @@ async function registrationFixture() {
     return tree;
   }
   render();
-  await Promise.resolve(); // Let the real password-policy read finish.
+  // Wait for the real IndexedDB policy read, including under concurrent test load.
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (!findAll(render(), (node) => node.props.type === "submit")[0].props.disabled) break;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
   return { client, load, render, values, errors, Link };
 }
 
@@ -195,7 +200,7 @@ test("submitting registration keeps the shared demo insert inactive, clears pass
     assert.match(messages, /sem liberação de acesso/);
     assert.match(messages, /contas demonstrativas ativas/);
     assert.match(messages, /Senha não armazenada/);
-    assert.match(messages, /temporário/);
+    assert.match(messages, /preservado/);
     const login = findAll(success, (node) => node.type === Link && node.props.href === "/login");
     assert.equal(login.length, 1);
     assert.equal(login[0].props.onClick, undefined);

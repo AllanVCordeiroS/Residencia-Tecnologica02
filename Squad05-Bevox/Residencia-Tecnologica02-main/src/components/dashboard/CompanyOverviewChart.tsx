@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -11,8 +11,9 @@ import {
 } from "recharts";
 
 import { Card, CardTitle } from "@/components/ui/Card";
+import ResponsiveContainer from "@/components/ui/MeasuredChart";
 import { montarSerie, variacaoPercentual } from "@/lib/dashboard";
-import type { DashboardData, SerieKey } from "@/types";
+import type { DashboardData, SerieKey, Periodo } from "@/types";
 
 const SERIES: {
   key: SerieKey;
@@ -53,8 +54,8 @@ export default function CompanyOverviewChart({
 }) {
   const uid = useId().replace(/:/g, "");
 
-  // Período fixo: últimos 12 meses.
-  const serie = useMemo(() => montarSerie(data, "1a"), [data]);
+  const [periodo, setPeriodo] = useState<Periodo>("6m");
+  const serie = useMemo(() => montarSerie(data, periodo), [data, periodo]);
 
   const maximo = Math.max(
     ...serie.flatMap((p) => SERIES.map((s) => p[s.key])),
@@ -62,31 +63,29 @@ export default function CompanyOverviewChart({
 
   const topo = Math.max(25, Math.ceil(maximo / 25) * 25);
   const ultimo = serie[serie.length - 1];
-  const primeiro = serie[0];
 
   return (
     <Card
       aria-labelledby="visao-geral"
-      className="w-[920px] min-w-[920px] max-w-none p-6"
+      className="w-full min-w-0 p-6"
     >
       {/* Cabeçalho */}
-      <div className="border-b border-line pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <CardTitle
           id="visao-geral"
           titulo="Visão Geral da Empresa"
-          subtitulo="Evolução dos principais indicadores operacionais — últimos 12 meses"
+          subtitulo="Evolução demonstrativa · documentos, tarefas em andamento, licenças vigentes e unidades ativas"
         />
+        <div role="group" aria-label="Período do histórico" className="flex rounded-lg bg-surface-muted p-1 text-xs">{([['30d', '30 dias'], ['6m', '6 meses'], ['1a', '1 ano']] as const).map(([value, label]) => <button key={value} aria-pressed={periodo === value} onClick={() => setPeriodo(value)} className={'rounded-md px-3 py-1.5 ' + (periodo === value ? 'bg-blue-600 text-white' : 'text-foreground-muted')}>{label}</button>)}</div>
       </div>
 
       {/* Gráfico com dimensões fixas */}
       <div
-        className="mt-4 w-[840px]"
+        className="mt-4 h-[300px] w-full min-w-0"
         role="img"
         aria-label="Gráfico anual de documentos, tarefas, licenças e unidades."
       >
-        <ComposedChart
-          width={840}
-          height={300}
+        <ResponsiveContainer width="100%" height="100%"><ComposedChart
           data={serie}
           margin={{ top: 12, right: 16, left: -12, bottom: 0 }}
         >
@@ -160,7 +159,7 @@ export default function CompanyOverviewChart({
               isAnimationActive={false}
             />
           ))}
-        </ComposedChart>
+        </ComposedChart></ResponsiveContainer>
       </div>
 
       {/* Tabela acessível para leitores de tela */}
@@ -190,9 +189,9 @@ export default function CompanyOverviewChart({
       </div>
 
       {/* Legenda e variação anual */}
-      <ul className="mt-4 grid w-[840px] grid-cols-4 gap-4 border-t border-line pt-4">
+      <ul className="mt-4 grid w-full grid-cols-2 sm:grid-cols-4 gap-4 border-t border-line pt-4">
         {SERIES.map((s) => {
-          const v = variacaoPercentual(primeiro[s.key], ultimo[s.key]);
+          const v = serie.length > 1 ? variacaoPercentual(serie[0][s.key], ultimo[s.key]) : null;
 
           return (
             <li key={s.key} className="flex items-start gap-2.5">
@@ -228,7 +227,7 @@ export default function CompanyOverviewChart({
       </ul>
 
       <p className="mt-3 text-[11px] text-slate-400 dark:text-foreground-muted">
-        Variação em relação ao início do período anual • dados demonstrativos.
+        {serie.length > 1 ? "Histórico fictício persistido, não reconstituído de estados atuais. Último ponto calculado dos registros atuais." : "Este cenário não possui histórico. Exporte um backup e restaure a demonstração v2 em Configurações para carregar as séries."}
       </p>
     </Card>
   );

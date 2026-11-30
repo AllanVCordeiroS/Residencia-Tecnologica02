@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,18 +11,20 @@ const requireDependency = createRequire(import.meta.url);
 
 // Execute the actual TypeScript with the project's compiler, without adding a runner.
 const project = path.resolve(import.meta.dirname, '../../../../..');
-function loadSource(relative, overrides = {}) {
+function loadSource(relative, overrides = {}, cache = new Map()) {
+  if (cache.has(relative)) return cache.get(relative).exports;
   const filename = path.join(project, relative);
-  const compiled = ts.transpileModule(readFileSync(filename, 'utf8'), {
+  const compiled = ts.transpileModule(readFileSync(filename, 'utf8').replace('new DemoDatabase()', 'new DemoDatabase(' + JSON.stringify('test-' + crypto.randomUUID()) + ')'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     fileName: filename,
   }).outputText;
   const loadedModule = { exports: {} };
+  cache.set(relative, loadedModule);
   vm.runInNewContext(compiled, {
-    exports: loadedModule.exports, module: loadedModule, File, crypto,
+    exports: loadedModule.exports, module: loadedModule, File, Blob, URL, structuredClone, crypto, indexedDB, IDBKeyRange, setTimeout, clearTimeout, Event,
     require: name => {
       if (Object.hasOwn(overrides, name)) return overrides[name];
-      if (name.startsWith('@/')) return loadSource('src/' + name.slice(2) + '.ts', overrides);
+      if (name.startsWith('@/')) return loadSource('src/' + name.slice(2) + '.ts', overrides, cache);
       return requireDependency(name);
     },
   }, { filename });
@@ -94,12 +97,12 @@ test('statuses reflect date boundaries and do not claim regularity without expir
   ]) assert.equal(api.getLicenseStatus({ dataEmissao: '', dataVencimento }), expected);
   assert.equal(api.getLicenseStatus({ dataEmissao: '2026-12-01', dataVencimento: '2027-12-01' }), 'Ainda não vigente');
 });
-test('six original records and absent emission dates are preserved; results are copies', async () => {
+test('expanded licenses preserve six original identities and valid dates; results are copies', async () => {
   const api = service();
   const records = await api.getLicenses();
-  assert.equal(records.length, 6);
-  assert.deepEqual(Array.from(records, record => record.id), ['license-1', 'license-2', 'license-3', 'license-4', 'license-5', 'license-6']);
-  assert.ok(records.every(record => record.dataEmissao === ''));
+  assert.equal(records.length, 25);
+  assert.deepEqual(Array.from(records.slice(0, 6), record => record.id), ['license-1', 'license-2', 'license-3', 'license-4', 'license-5', 'license-6']);
+  assert.ok(records.every(record => /^\d{4}-\d{2}-\d{2}$/.test(record.dataEmissao)));
   records[0].numeroDocumento = 'changed';
   assert.equal((await api.getLicenses())[0].numeroDocumento, '2025-43112');
 });
@@ -110,9 +113,9 @@ test('creation resolves actual unit and responsible, preserves records and prote
   assert.equal(created.responsavelNome, 'Responsável de teste');
   assert.equal(created.dataEmissao, '2026-01-01');
   assert.ok(created.id);
-  assert.equal((await api.getLicenses()).length, 7);
-  assert.equal(api.deletionAllowed(1), false);
-  assert.equal(api.deletionAllowed(2), true);
+  assert.equal((await api.getLicenses()).length, 26);
+  assert.equal(await api.deletionAllowed(1), false);
+  assert.equal(await api.deletionAllowed(2), true);
   created.numeroDocumento = 'changed externally';
   assert.equal((await api.getLicenses())[0].numeroDocumento, 'ABC-123');
 });
@@ -121,7 +124,7 @@ test('invalid or unavailable references cannot create a record', async () => {
   for (const patch of [{ unidade: 'missing' }, { responsavel: 'missing' }, { documentoId: '999' }, { tipoLicenca: '' }]) {
     await assert.rejects(api.createLicense({ ...fixture(), ...patch }));
   }
-  assert.equal((await api.getLicenses()).length, 6);
+  assert.equal((await api.getLicenses()).length, 25);
 });
 test('upload retains the actual file and clears an inactive document link', async () => {
   const api = service();

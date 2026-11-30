@@ -96,7 +96,7 @@ export function ParametrosFinanceirosForm({
 
     try {
       const result = await salvarParametrosFinanceiros(validated.data);
-      if (!settings.save(result.dados)) {
+      if (!await settings.save(result.dados)) {
         setStatus({ tipo: 'erro', mensagem: 'Não foi possível gravar no navegador. Verifique o armazenamento local.' });
         return;
       }

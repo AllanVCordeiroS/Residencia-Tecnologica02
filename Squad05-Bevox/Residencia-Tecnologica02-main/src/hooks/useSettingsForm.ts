@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type SetStateAction } from "react";
 import { z } from "zod";
-import { readSettings, writeSettings } from "@/services/settings";
+import { readStructuredSettings, writeStructuredSettings } from "@/services/settings";
 
 /** Drafts load once and only reach local storage after an explicit save. */
 export function useSettingsForm<T>(key: string, schema: z.ZodType<T>, defaults: T) {
@@ -11,9 +11,9 @@ export function useSettingsForm<T>(key: string, schema: z.ZodType<T>, defaults: 
   const [message, setMessage] = useState("");
   useEffect(() => {
     let mounted = true;
-    Promise.resolve().then(() => {
+    Promise.resolve().then(async () => {
       try {
-        const saved = readSettings(key, schema, defaults);
+        const saved = await readStructuredSettings(key, schema, defaults);
         if (mounted) { setData(saved); setReady(true); }
       } catch {
         if (mounted) setMessage("Não foi possível carregar as configurações locais. Os dados armazenados foram preservados. Recarregue para tentar novamente.");
@@ -21,10 +21,10 @@ export function useSettingsForm<T>(key: string, schema: z.ZodType<T>, defaults: 
     });
     return () => { mounted = false; };
   }, [key, schema, defaults]);
-  function save(value = data) {
+  async function save(value = data) {
     if (!ready) return false;
     try {
-      writeSettings(key, schema, value);
+      await writeStructuredSettings(key, schema, value);
       setMessage("Alterações salvas neste navegador.");
       return true;
     } catch {

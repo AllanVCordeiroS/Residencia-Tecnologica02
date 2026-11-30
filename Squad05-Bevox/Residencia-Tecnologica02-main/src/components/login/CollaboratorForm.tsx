@@ -70,10 +70,10 @@ export default function CollaboratorForm() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    void Promise.resolve().then(async () => {
       if (cancelled) return;
       try {
-        const currentPolicy = readRegistrationPasswordPolicy();
+        const currentPolicy = await readRegistrationPasswordPolicy();
         setPolicy(currentPolicy);
         setPolicyStatus("ready");
       } catch {
@@ -119,7 +119,7 @@ export default function CollaboratorForm() {
     await paintPendingState();
     // Refresh guidance too: settings may have changed since this form was opened.
     try {
-      setPolicy(readRegistrationPasswordPolicy());
+      setPolicy(await readRegistrationPasswordPolicy());
     } catch {
       setPolicyStatus("error");
       setError("root", { message: "Não foi possível ler a política de senha. Tente carregá-la novamente." });
@@ -177,7 +177,7 @@ export default function CollaboratorForm() {
         <CheckCircle2 aria-hidden="true" className="h-9 w-9 text-emerald-600 dark:text-emerald-400" />
         <p className="text-lg font-bold text-[#10264b] dark:text-slate-100">Solicitação registrada</p>
         <p>Solicitação registrada nesta sessão demonstrativa como usuário inativo, sem liberação de acesso. Entre com uma das contas demonstrativas ativas já cadastradas. Senha não armazenada.</p>
-        <p>O registro é temporário e será perdido ao recarregar a aplicação. Nenhum convite foi enviado.</p>
+        <p>O registro é preservado neste navegador. Nenhum convite foi enviado.</p>
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/login" className={`inline-flex min-h-11 items-center bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700 ${focusClass}`}>Entrar</Link>
           <button type="button" className={`min-h-11 px-2 font-semibold text-blue-700 dark:text-blue-300 ${focusClass}`} onClick={() => {
@@ -332,7 +332,7 @@ export default function CollaboratorForm() {
 
       <div id="demo-disclosure" className="flex gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-[#415b70] dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
         <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>Demonstração local: esta solicitação registra um usuário inativo apenas nesta sessão, sem criar conta autenticada ou enviar convite. A senha não será armazenada. Para entrar, utilize uma das contas demonstrativas ativas já cadastradas.</p>
+        <p>Demonstração local: esta solicitação registra um usuário inativo neste navegador, sem criar conta autenticada ou enviar convite. A senha não será armazenada. Para entrar, utilize uma das contas demonstrativas ativas já cadastradas.</p>
       </div>
       {errors.root && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{errors.root.message}</p>}
       <button type="submit" disabled={!canSubmit || isSubmitting} aria-busy={isSubmitting} aria-label={isSubmitting ? "Enviando cadastro..." : "Concluir Cadastro de Colaborador"} aria-describedby="demo-disclosure policy-status units-status" className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#064cf5] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/15 transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 ${focusClass}`}>

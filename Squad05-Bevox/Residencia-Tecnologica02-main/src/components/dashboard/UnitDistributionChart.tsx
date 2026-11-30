@@ -1,6 +1,7 @@
 "use client";
+import ResponsiveContainer from "@/components/ui/MeasuredChart";
 
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Cell, Pie, PieChart, Tooltip } from "recharts";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { montarDistribuicao, somar } from "@/lib/dashboard";
 import type { DashboardData } from "@/types";

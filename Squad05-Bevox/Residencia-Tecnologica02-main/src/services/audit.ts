@@ -1,29 +1,11 @@
-import { mockUsers } from "@/data/mockUsers";
-import { USUARIOS_MOCK } from "@/lib/usuarios-mock";
+import { database } from "@/storage/database";
+import { list } from "@/storage/repositories/records";
 import type { AuditEvent, ExternalIntegration } from "@/types/audit";
 
 // Projeção somente de leitura dos registros demonstrativos existentes.
 // Não é um log persistente ou imutável, nem representa eventos de produção.
 export async function getAuditEvents(): Promise<AuditEvent[]> {
-  return mockUsers.flatMap((details) => {
-    const user = USUARIOS_MOCK.find((item) => item.id === details.id && item.email === details.email);
-    if (!user) return [];
-    return (details.activities ?? []).map((activity) => {
-      const [day, month, year] = activity.date.split("/");
-      return {
-        id: `${user.id}-${activity.id}`,
-        userId: user.id,
-        userName: user.nome,
-        // Os mocks não identificam quem executou alterações administrativas.
-        responsible: activity.title === "Login realizado" ? user.nome : "Não informado",
-        action: activity.title,
-        module: activity.title === "Login realizado" ? "Segurança e Acesso" : "Usuários e Permissões",
-        occurredAt: `${year}-${month}-${day}T${activity.time}:00-03:00`,
-        description: activity.description,
-        ipAddress: activity.ipAddress,
-      };
-    });
-  }).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+  return (await list(database.audit)).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 }
 
 // Serviços ilustrados na referência fornecida, ainda sem conectores implementados.

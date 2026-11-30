@@ -2,10 +2,11 @@
 
 import { useFormContext, useWatch } from "react-hook-form";
 import { Lock, UserRoundCog } from "lucide-react";
+import { useUsersQuery } from "@/hooks/queries/useUsersQuery";
 
 import {
   CONFIDENCIALIDADE_DOCUMENTO,
-  GESTORES_DOCUMENTO,
+  GESTORES_DOCUMENTO as GESTORES_LEGADOS,
 } from "@/data/documentFormOptions";
 import type { DocumentFormValues } from "./documentFormSchema";
 import {
@@ -19,6 +20,8 @@ import {
 
 /** Seção 3 — Custódia & Responsabilidade Técnica. */
 export default function DocumentCustodySection() {
+  const users = useUsersQuery();
+  const GESTORES_DOCUMENTO = [...(users.data ?? []).filter(user => user.status === "ativo").map(user => ({ rotulo: user.nome, departamento: user.departamento ?? user.cargo })), ...GESTORES_LEGADOS];
   const {
     register,
     control,

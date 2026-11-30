@@ -15,12 +15,14 @@ export interface TaskChecklistItem {
 }
 
 export interface TaskAttachment {
+  blob?: Blob;
   name: string;
   size: number;
   type: string;
 }
 
 export interface CreateTaskInput {
+  kind?: "general" | "routine";
   title: string;
   description: string;
   unit: string;

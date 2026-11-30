@@ -31,20 +31,6 @@ export default function LoginPage() {
             e estoques.
           </p>
 
-          {/*informativo*/}
-          <div className="mb-6 flex gap-3 rounded-lg border border-blue-100 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4">
-            <span className="text-lg text-blue-700 dark:text-blue-300">ⓘ</span>
-
-            <p className="text-xs leading-4 text-slate-700 dark:text-foreground">
-              <strong className="font-semibold text-slate-900 dark:text-foreground">
-                Detecção Automática de Unidade:
-              </strong>{" "}
-              O sistema identificará automaticamente seu tenant através do
-              domínio do e-mail corporativo fornecido.
-            </p>
-          </div>
-
-          {}
           <LoginForm />
 
           <p className="mt-7 text-center text-xs text-slate-500 dark:text-foreground-muted">
@@ -57,16 +43,6 @@ export default function LoginPage() {
             </NextLink>
           </p>
 
-          {/*Ajuda*/}
-          <div className="mt-8 border-t border-slate-200 dark:border-line pt-6 text-center text-xs leading-5 text-slate-500 dark:text-foreground-muted">
-            Ainda não tem acesso à sua distribuidora?{" "}
-            <a
-              href="#"
-              className="font-medium text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-300"
-            >
-              Fale com o Administrador do Sistema
-            </a>
-          </div>
         </section>
 
         {/*Rodapé*/}

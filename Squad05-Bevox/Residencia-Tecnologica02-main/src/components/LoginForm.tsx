@@ -113,6 +113,7 @@ export default function LoginForm() {
 
         <a
           href="#"
+          onClick={event => { event.preventDefault(); setSessionFeedback("A recuperação de senha não está disponível neste ambiente."); }}
           className="text-xs font-medium text-blue-700 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-300"
         >
           Esqueceu a senha?

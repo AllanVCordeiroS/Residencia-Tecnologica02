@@ -1,8 +1,9 @@
 ﻿"use client";
+import ResponsiveContainer from "@/components/ui/MeasuredChart";
 
 import { useRef, useState } from "react";
 import { AlertTriangle, BarChart3, Building2, Check, Download, FileSpreadsheet, FileText, RefreshCw, Wallet, X } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { useFinanceQuery } from "@/components/financeiro/useFinanceQuery";
 import { money, sumFinance, variation } from "@/components/financeiro/financeMath";
 import { Cell, Pie, PieChart } from "recharts";
@@ -20,7 +21,7 @@ const muted = "text-xs text-slate-500 dark:text-foreground-muted";
 const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-line px-4 py-2 text-xs font-semibold text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50";
 const rate = (value: number | null) => value === null ? "Sem registros" : `${value.toLocaleString("pt-BR")}%`;
 const chartTooltip = { backgroundColor: "var(--surface-raised)", color: "var(--foreground)", border: "1px solid var(--line)" };
-const basis = "Situação atual dos registros, agrupada por prazo de tarefa, vencimento documental e data do evento e lançamento financeiro. Não há histórico de alterações de status. Registros sem data entram apenas em Todo o período. Documentos incluem licenças e alvarás. Finanças incluem lançamentos demonstrativos e cadastros locais em memória, sem comprovação financeira.";
+const basis = "Situação atual dos registros, agrupada por prazo de tarefa, vencimento documental e data do evento e lançamento financeiro. Não há histórico de alterações de status. Registros sem data entram apenas em Todo o período. Documentos incluem licenças e alvarás. Finanças incluem lançamentos demonstrativos e cadastros locais persistidos, sem comprovação financeira.";
 
 export default function ReportsDashboard() {
   const tasks = useTasksQuery();

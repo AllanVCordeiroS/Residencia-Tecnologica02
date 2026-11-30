@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -14,13 +15,14 @@ function loader(overrides = {}) {
   return function load(relative) {
     if (cache.has(relative)) return cache.get(relative);
     const filename = path.join(project, relative);
-    const compiled = ts.transpileModule(readFileSync(filename, 'utf8'), {
+    const compiled = ts.transpileModule(readFileSync(filename, 'utf8').replace('new DemoDatabase()', 'new DemoDatabase(' + JSON.stringify('test-' + crypto.randomUUID()) + ')'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
       fileName: filename,
     }).outputText;
     const loaded = { exports: {} };
+    cache.set(relative, loaded.exports);
     vm.runInNewContext(compiled, {
-      exports: loaded.exports, module: loaded, structuredClone, crypto, Set, Date,
+      exports: loaded.exports, module: loaded, structuredClone, Blob, File, URL, indexedDB, IDBKeyRange, setTimeout, clearTimeout, Event, crypto, Set, Date,
       ...overrides.globals,
       require: name => {
         if (Object.hasOwn(overrides, name)) return overrides[name];
@@ -62,8 +64,8 @@ test('avatar preserves all original initials and Gabriel Fernandes remains GF in
 test('eight original users, profiles and permission defaults remain unchanged and isolated', async () => {
   const { api, mocks } = setup();
   const users = await api.getUsers();
-  assert.deepEqual(users, structuredClone(mocks.USUARIOS_MOCK));
-  assert.equal(users.length, 8);
+  assert.deepEqual(users.filter(user => /^\d+$/.test(user.id)).map(user => Object.fromEntries(Object.entries(user).filter(([key]) => key !== "unidadeId"))), structuredClone(mocks.USUARIOS_MOCK));
+  assert.equal(users.length, 30);
   for (const user of users) {
     const detail = await api.getUserDetail(user.id);
     assert.deepEqual(detail.permissions, structuredClone(mocks.PERMISSOES_POR_PERFIL[user.perfil]));
@@ -88,7 +90,7 @@ test('create saves every field, custom permissions and authorized units to the s
   const input = fixture();
   input.permissoes.Documentos.excluir = true;
   const created = await api.saveUserDemo(input);
-  assert.equal((await api.getUsers()).length, 9);
+  assert.equal((await api.getUsers()).length, 31);
   assert.equal(created.nome, 'Nova Pessoa');
   assert.equal(created.status, 'convite_pendente');
   const detail = await api.getUserDetail(created.id);
@@ -108,29 +110,32 @@ test('invalid units, duplicate emails and unavailable edit targets fail without 
     await assert.rejects(api.saveUserDemo({ ...fixture(), ...patch }));
   }
   await assert.rejects(api.saveUserDemo(fixture(), 'missing'));
-  assert.equal((await api.getUsers()).length, 8);
+  assert.equal((await api.getUsers()).length, 30);
 });
 
 test('edit preserves identity, status, last access and original history; toggle/delete update details', async () => {
   const { api, mocks } = setup();
-  const before = await api.getUserDetail('1');
-  const form = await api.getUserForm('1');
-  const edited = await api.saveUserDemo({ ...form, nome: 'Ricardo editado', email: 'edited@example.com', perfil: 'Financeiro', permissoes: mocks.PERMISSOES_POR_PERFIL.Financeiro }, '1');
-  assert.equal(edited.id, '1');
+  const before = await api.getUserDetail('2');
+  const form = await api.getUserForm('2');
+  const edited = await api.saveUserDemo({ ...form, nome: 'Carlos editado', email: 'edited@example.com', perfil: 'Financeiro', permissoes: mocks.PERMISSOES_POR_PERFIL.Financeiro }, '2');
+  assert.equal(edited.id, '2');
   assert.equal(edited.status, 'ativo');
-  assert.equal(edited.ultimoAcesso, mocks.USUARIOS_MOCK[0].ultimoAcesso);
-  const detail = await api.getUserDetail('1');
+  assert.equal(edited.ultimoAcesso, mocks.USUARIOS_MOCK[1].ultimoAcesso);
+  const detail = await api.getUserDetail('2');
   assert.equal(detail.createdAt, before.createdAt);
   assert.deepEqual(detail.activities, before.activities);
   assert.equal(detail.permissions.Financeiro.excluir, true);
-  await api.toggleUserStatusDemo('1');
-  assert.equal((await api.getUserDetail('1')).status, 'Inativo');
-  await api.toggleUserStatusDemo('1');
-  assert.equal((await api.getUserDetail('1')).status, 'Ativo');
-  await api.deleteUserDemo('1');
-  assert.equal(await api.getUserDetail('1'), null);
-  assert.equal(await api.getUserForm('1'), null);
-  await assert.rejects(api.toggleUserStatusDemo('1'));
+  await api.toggleUserStatusDemo('2');
+  assert.equal((await api.getUserDetail('2')).status, 'Inativo');
+  await api.toggleUserStatusDemo('2');
+  assert.equal((await api.getUserDetail('2')).status, 'Ativo');
+  // Expanded seed links this user to licenses; deletion must preserve those records.
+  await assert.rejects(api.deleteUserDemo('2'), /vínculos/);
+  const removable = await api.saveUserDemo({ ...form, email: 'removivel@example.com' });
+  await api.deleteUserDemo(removable.id);
+  assert.equal(await api.getUserDetail(removable.id), null);
+  assert.equal(await api.getUserForm(removable.id), null);
+  await assert.rejects(api.toggleUserStatusDemo(removable.id));
 });
 
 test('save and action mutations synchronize list and detail caches, including inactive cached records', async () => {
@@ -145,7 +150,7 @@ test('save and action mutations synchronize list and detail caches, including in
   await save.onMutate();
   const created = await save.mutationFn(fixture());
   await save.onSuccess(created);
-  assert.equal(client.getQueryData(keys.users.lists()).length, 9);
+  assert.equal(client.getQueryData(keys.users.lists()).length, 31);
   assert.equal(client.getQueryData(keys.users.detail(created.id)).name, 'Nova Pessoa');
   const toggle = hooks.useUserActionMutation('toggle');
   await toggle.onMutate();
@@ -156,7 +161,7 @@ test('save and action mutations synchronize list and detail caches, including in
   await remove.mutationFn(created.id);
   await remove.onSuccess(undefined, created.id);
   assert.equal(client.getQueryData(keys.users.detail(created.id)), null);
-  assert.equal(client.getQueryData(keys.users.lists()).length, 8);
+  assert.equal(client.getQueryData(keys.users.lists()).length, 30);
   client.clear();
 });
 

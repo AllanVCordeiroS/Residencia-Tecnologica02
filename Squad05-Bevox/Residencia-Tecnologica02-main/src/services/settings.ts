@@ -2,6 +2,25 @@ import { z } from "zod";
 import { getPreferenceOwner } from "@/lib/preference-owner";
 import { interfacePreferencesSchema, themePreferenceSchema, type InterfacePreferences } from "@/schemas/preferences";
 
+import { database } from "@/storage/database";
+import { initializeStorage } from "@/storage/initialize";
+import { mutate } from "@/storage/repositories/records";
+
+export async function readStructuredSettings<T>(key: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
+  await initializeStorage();
+  const row = await database.settings.get(key);
+  if (row) return schema.parse(row.value);
+  const value = readSettings(key, schema, fallback);
+  await database.settings.put({ id: key, value });
+  return value;
+}
+export async function writeStructuredSettings<T>(key: string, schema: z.ZodType<T>, value: T): Promise<T> {
+  const parsed = schema.parse(value);
+  await mutate("Configurações", "Salvar", key, async () => { await database.settings.put({ id: key, value: parsed }); });
+  window.dispatchEvent(new Event(SETTINGS_CHANGED));
+  return parsed;
+}
+
 export const SETTINGS_CHANGED = "bevox:settings-changed";
 export const DEFAULT_INTERFACE_PREFERENCES: InterfacePreferences = {
   global: { language: "pt-BR", dateFormat: "DD/MM/AAAA", timeZone: "America/Sao_Paulo", automaticPagination: false, keepFiltersAfterRefresh: true, showRowSummary: true, tableView: "standard" },

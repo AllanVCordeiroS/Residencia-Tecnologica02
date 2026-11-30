@@ -9,6 +9,7 @@ import { getDocumentFileUrl } from '@/services/documents';
 import { formatPreferenceDate } from '@/services/settings';
 import { getLicenseAlerts, getLicenseStatus, isLicenseRestricted } from '@/services/licenses';
 import type { License } from '@/types/license';
+import LicenseMaintenance from '@/components/LicenseMaintenance';
 
 export default function LicenseActions({ license }: { license: License }) {
   const id = useId();
@@ -81,6 +82,7 @@ export default function LicenseActions({ license }: { license: License }) {
       <p className="mt-4 whitespace-pre-wrap break-words">Condicionantes: {license.observacoes || 'Não informadas'}</p>
       <p className="mt-3">{isLicenseRestricted(license) ? 'Bloqueio cautelar: ativação da unidade impedida.' : 'Sem restrição cautelar ativa.'}</p>
       <p className="mt-3">Alertas preventivos atingidos: {getLicenseAlerts(license).map(day => `${day} dias`).join(', ') || 'Nenhum'}</p>
+      <LicenseMaintenance license={license} />
       </>}
       {license.documentoId && <section className="mt-5 rounded-lg border border-line p-3" aria-label="Documento vinculado">
         <h3 className="font-bold">Documento vinculado #{license.documentoId}</h3>

@@ -682,6 +682,8 @@ test("Header preserves the original Users and permissions group destination", ()
     "@/providers/AuthProvider": { useAuth: () => ({ session: currentSession, logout() {}, loggingOut: false, error: null }) },
     "@/config/navigation": { tituloDaRota: () => "Dashboard" },
     "@/data/mockData": { empresaDemo: { nome: "Teste" }, alertasDemo: [] },
+    "@tanstack/react-query": { useQuery: () => ({ data: [] }), useMutation: () => ({ mutate() {} }) },
+    "@/services/notifications": { getAlerts: async () => [], setAlertState: async () => {} },
     "@/components/theme/ThemeProvider": { useTheme: () => ({ resolvedTheme: "light", setTheme() {} }) },
   }).default;
   const hrefs = [];

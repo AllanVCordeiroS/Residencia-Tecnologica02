@@ -6,7 +6,7 @@ import { NotificationPreview } from "./NotificationPreview";
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { useInterfacePreferences } from "@/hooks/useInterfacePreferences";
 import { notificationSettingsSchema } from "@/services/settingsSchemas";
-import { playSettingsNotificationSound, readSettings, settingsUserKey } from "@/services/settings";
+import { playSettingsNotificationSound, readStructuredSettings, settingsUserKey } from "@/services/settings";
 import { runNotificationTest, type LocalTestNotification } from "@/services/notificationTest";
 import { useRouter } from "next/navigation";
 
@@ -113,11 +113,11 @@ export default function NotificacoesPage(): React.ReactElement {
     );
   };
 
-  const handleSalvar = () => {
+  const handleSalvar = async () => {
     setConfirmed(null);
-    if (!settings.save()) return;
+    if (!await settings.save()) return;
     try {
-      const stored = readSettings(`bevox.settings.notifications.${settingsUserKey()}`, notificationSettingsSchema, defaults);
+      const stored = await readStructuredSettings(`bevox.settings.notifications.${settingsUserKey()}`, notificationSettingsSchema, defaults);
       if (JSON.stringify(stored) !== JSON.stringify(settings.data)) throw new Error("Divergência na gravação");
       setConfirmed(JSON.stringify(stored));
     } catch { settings.setMessage("Não foi possível confirmar o salvamento. Tente novamente."); }

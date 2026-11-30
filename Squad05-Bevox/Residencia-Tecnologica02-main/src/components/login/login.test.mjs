@@ -124,7 +124,7 @@ function selectorFixture() {
   };
 }
 
-test("Login preserves its layout, form and help while linking registration and legal routes", () => {
+test("Login preserves its layout, form and legal routes without removed help or credential notices", () => {
   const Form = () => React.createElement("form", { "data-testid": "existing-login-form" });
   const load = sourceLoader({
     "@/components/LoginForm": { default: Form, __esModule: true },
@@ -132,18 +132,16 @@ test("Login preserves its layout, form and help while linking registration and l
   });
   const Page = load("src/app/login/page.tsx").default;
   const html = renderToStaticMarkup(React.createElement(Page));
-  for (const removed of ["Ambiente Enterprise v4.8", "Conexão Segura SSL 256-bit", "Disponibilidade SLA 99,98%", "Acesso unificado com 2FA", "♧", "♢"]) {
+  for (const removed of ["Ambiente Enterprise v4.8", "Conexão Segura SSL 256-bit", "Disponibilidade SLA 99,98%", "Acesso unificado com 2FA", "♧", "♢", "Ainda não tem acesso", "Fale com o Administrador", "Contas de demonstração", "ⓘ"]) {
     assert.equal(html.includes(removed), false, removed);
   }
   assert.match(html, /Não possui uma conta\?/);
   assert.match(html, /href="\/cadastro"[^>]*>Criar conta na BEVOX/);
   assert.match(html, /href="\/termos"/);
   assert.match(html, /href="\/privacidade"/);
-  assert.match(html, /href="#"[^>]*>Fale com o Administrador do Sistema/);
   assert.match(html, /href="#"[^>]*>Suporte Técnico/);
   assert.match(html, /existing-login-form/);
   assert.match(html, /lg:grid-cols-\[1.1fr_1fr\]/);
-  assert.match(html, /Detecção Automática de Unidade/);
 });
 
 test("selector opens on click with one named, selected Portuguese option and moves focus", () => {

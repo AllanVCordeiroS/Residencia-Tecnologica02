@@ -102,20 +102,22 @@ export function pontoAtual(data: DashboardData): PontoSerie {
 export function montarSerie(data: DashboardData, periodo: Periodo): PontoSerie[] {
   const atual = pontoAtual(data);
   if (periodo === "30d") {
-    const [, m, d] = data.dataReferencia.split("-");
-    return [...data.historico.semanal, { ...atual, rotulo: `${d}/${m}` }];
+    const start = new Date(data.dataReferencia + 'T12:00:00Z'); start.setUTCDate(start.getUTCDate() - 29);
+    const from = start.toISOString().slice(0, 10);
+    return [...data.historico.semanal.filter(point => point.rotulo >= from && point.rotulo < data.dataReferencia), { ...atual, rotulo: data.dataReferencia }].map(point => ({ ...point, rotulo: point.rotulo.slice(8, 10) + '/' + point.rotulo.slice(5, 7) }));
   }
-  const mensal = [...data.historico.mensal, atual];
-  return periodo === "6m" ? mensal.slice(-6) : mensal;
+  const month = new Date(data.dataReferencia + 'T12:00:00Z'); month.setUTCDate(1); month.setUTCMonth(month.getUTCMonth() - (periodo === '6m' ? 5 : 11));
+  const from = month.toISOString().slice(0, 10);
+  return [...data.historico.mensal.filter(point => point.rotulo >= from && point.rotulo < data.dataReferencia.slice(0, 7) + '-01').map(point => ({ ...point, rotulo: rotuloMes(point.rotulo) })), atual];
 }
 
 export function montarMetricas(data: DashboardData): MetricaCard[] {
-  const { unidades, resumo, historico } = data;
+  const { unidades, resumo } = data;
   const atual = pontoAtual(data);
-  const mesAnterior = historico.mensal[historico.mensal.length - 1];
-  const novasUnidades = atual.unidades - mesAnterior.unidades;
+
+  const novasUnidades = 0;
   const totalDocs = atual.documentos;
-  const emDia = (total: number, ruim: number) => percentual(total - ruim, total);
+  const emDia = (total: number, ruim: number) => percentual(Math.max(0, total - ruim), total);
 
   return [
     {

@@ -1,8 +1,9 @@
 ﻿"use client";
+import ResponsiveContainer from "@/components/ui/MeasuredChart";
 
 import { useState } from "react";
 import { Activity } from "lucide-react";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { money } from "@/components/financeiro/financeMath";
 import { evolutionIndicators, indicatorEvolution, type DateRange, type ReportRecord } from "./reportData";
 

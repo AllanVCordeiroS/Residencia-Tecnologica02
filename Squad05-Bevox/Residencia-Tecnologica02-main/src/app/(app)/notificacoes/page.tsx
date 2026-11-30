@@ -1,5 +1,2 @@
-import { redirect } from "next/navigation";
-
-export default function NotificacoesLegadoPage() {
-  redirect("/configuracoes/notificacoes");
-}
+import NotificationsCenter from "@/components/NotificationsCenter";
+export default function NotificationsPage() { return <NotificationsCenter />; }
