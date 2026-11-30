@@ -1,4 +1,5 @@
 "use client";
+import { useUsersQuery } from "@/hooks/queries/useUsersQuery";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -14,7 +15,7 @@ import { usuarioDemo } from "@/data/mockData";
 import type { CreateTaskInput } from "@/types/task";
 import {
   ATTACHMENT_ACCEPT, ATTACHMENT_EXTENSIONS, ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_FILES,
-  TASK_CATEGORIES, TASK_OWNERS, TASK_PRIORITIES, type NewTaskPriority,
+  TASK_CATEGORIES, TASK_OWNERS as LEGACY_OWNERS, TASK_PRIORITIES, type NewTaskPriority,
 } from "./taskOptions";
 
 export type NewTaskData = CreateTaskInput;
@@ -52,7 +53,7 @@ type FormValues = z.infer<typeof schema>;
 /* ---------- Configuração dos campos ---------- */
 const SELECTS = [
   { name: "unidade", label: "Unidade", icon: Building2, ph: "Selecione a unidade", opts: [] as readonly string[] },
-  { name: "responsavel", label: "Responsável", icon: CircleUser, ph: "Selecione o responsável", opts: TASK_OWNERS.map((o) => o.name), lead: CircleUser },
+  { name: "responsavel", label: "Responsável", icon: CircleUser, ph: "Selecione o responsável", opts: LEGACY_OWNERS.map((o) => o.name), lead: CircleUser },
   { name: "categoria", label: "Categoria", icon: Tag, ph: "Selecione a categoria", opts: TASK_CATEGORIES },
   { name: "prioridade", label: "Prioridade", icon: Flag, ph: "Selecione a prioridade", opts: TASK_PRIORITIES, lead: CircleAlert },
 ] as const;
@@ -136,6 +137,8 @@ const Counter = ({ n, max }: { n: number; max: number }) => (
 /* ---------- Drawer ---------- */
 export default function NewTaskDrawer({ onClose, onCreate }: { onClose: () => void; onCreate: (t: NewTaskData) => Promise<unknown> }) {
   const units = useUnitsQuery();
+  const users = useUsersQuery();
+  const TASK_OWNERS = (users.data ?? []).filter(user => user.status === "ativo").map(user => ({ name: user.nome, initials: user.nome.split(" ").slice(0, 2).map(word => word[0]).join("") }));
   const [now] = useState(() => new Date());
   const [defaults] = useState<FormValues>(() => {
     const due = new Date();
@@ -230,7 +233,7 @@ export default function NewTaskDrawer({ onClose, onCreate }: { onClose: () => vo
         category: d.categoria, priority: d.prioridade as NewTaskPriority, startDate: d.dataInicio, dueDate: d.prazo,
         subtasks: d.subtarefas.map((s, i) => ({ id: `sub-${stamp}-${i}`, title: s.titulo.trim(), done: false })),
         checklist: d.checklist.map((c, i) => ({ id: `chk-${stamp}-${i}`, text: c.texto.trim(), done: c.feito })),
-        attachments: files.map((f) => ({ name: f.name, size: f.size, type: f.type })),
+        attachments: files.map((f) => ({ name: f.name, size: f.size, type: f.type, blob: f })),
         createdBy: usuarioDemo.nome, createdAt: created.toISOString(),
       });
       allowNavigation();
@@ -292,7 +295,7 @@ export default function NewTaskDrawer({ onClose, onCreate }: { onClose: () => vo
                         {Lead && <Lead size={16} className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${name === "prioridade" ? PRIORITY_COLOR[priority] ?? "text-slate-400 dark:text-foreground-muted" : "text-slate-500 dark:text-foreground-muted"}`} />}
                         <select id={`nt-${name}`} disabled={name === "unidade" && units.isPending} aria-invalid={!!errors[name]} {...register(name)} className={`${field(!!errors[name])} h-10 cursor-pointer appearance-none truncate pr-9 ${Lead ? "pl-9" : "pl-3"} ${v[name] ? "" : "text-slate-400 dark:text-foreground-muted"}`}>
                           <option value="">{ph}</option>
-                          {(name === "unidade" ? (units.data ?? []).map((unit) => unit.nome) : opts).map((o) => <option key={o} className="text-slate-800 dark:text-foreground">{o}</option>)}
+                          {(name === "unidade" ? (units.data ?? []).map((unit) => unit.nome) : name === "responsavel" ? TASK_OWNERS.map(owner => owner.name) : opts).map((o) => <option key={o} className="text-slate-800 dark:text-foreground">{o}</option>)}
                         </select>
                         <ChevronsDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-foreground-muted" />
                       </div>

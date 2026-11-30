@@ -1,45 +1,35 @@
-import { mockOccurrences } from "@/data/mockOccurrences";
 import type { CreateOccurrenceInput, Occurrence } from "@/types/occurrence";
+import type { CreateTaskInput } from "@/types/task";
+import { database } from "@/storage/database";
+import { list, mutate, nextId } from "@/storage/repositories/records";
+import { occurrenceRecordSchema } from "@/storage/validation";
+import { insertTask } from "@/services/tasks";
 
-let occurrencesDemo: Occurrence[] = mockOccurrences.map((item) => ({
-  ...item,
-  attachments: item.attachments.map((file) => ({ ...file })),
-  images: item.images.map((file) => ({ ...file })),
-}));
-let nextOccurrenceNumber = 9850;
-
-/** Repositório local em memória. Os registros são perdidos ao recarregar a aplicação. */
-export async function getOccurrences(): Promise<Occurrence[]> {
-  return occurrencesDemo.map((item) => ({
-    ...item,
-    attachments: item.attachments.map((file) => ({ ...file })),
-    images: item.images.map((file) => ({ ...file })),
-  }));
+export async function getOccurrences(): Promise<Occurrence[]> { return list(database.occurrences); }
+export async function createOccurrenceDemo(input: CreateOccurrenceInput, linkedTask?: CreateTaskInput): Promise<Occurrence> {
+  return mutate("Operacional", "Registrar ocorrência", input.title, async () => {
+    if (!await database.units.get(input.unitId)) throw new Error("Unidade não encontrada.");
+    const minimum = Math.max(9849, ...(await database.occurrences.toArray()).map(item => Number(item.protocol.replace("OC-", "")) || 0));
+    const number = await nextId("occurrences", minimum);
+    const task = linkedTask ? await insertTask(linkedTask) : undefined;
+    const occurrence = occurrenceRecordSchema.parse({ ...input, id: `occ-${number}`, protocol: `OC-${number}`,
+      registeredAt: new Date().toISOString(), driver: input.driver ?? "", team: input.team ?? "", observations: input.observations ?? "",
+      status: "Em Análise", demonstrative: true, linkedTaskId: task?.id });
+    await database.occurrences.add(occurrence);
+    return occurrence;
+  });
 }
-
-export async function createOccurrenceDemo(input: CreateOccurrenceInput): Promise<Occurrence> {
-  const occurrence: Occurrence = {
-    ...input,
-    id: `occ-${nextOccurrenceNumber}`,
-    protocol: `OC-${nextOccurrenceNumber}`,
-    eventDate: input.eventDate,
-    eventTime: input.eventTime,
-    registeredAt: new Date().toISOString(),
-    driver: input.driver ?? "",
-    team: input.team ?? "",
-    observations: input.observations ?? "",
-    status: "Em Análise",
-    attachments: input.attachments.map((file) => ({ ...file })),
-    images: input.images.map((file) => ({ ...file })),
-    demonstrative: true,
-  };
-  nextOccurrenceNumber += 1;
-  occurrencesDemo = [occurrence, ...occurrencesDemo];
-  return occurrence;
-}
-
 export async function linkTaskToOccurrence(occurrenceId: string, taskId: number): Promise<void> {
-  occurrencesDemo = occurrencesDemo.map((item) =>
-    item.id === occurrenceId ? { ...item, linkedTaskId: taskId } : item,
-  );
+  await mutate("Operacional", "Vincular tarefa", occurrenceId, async () => {
+    if (!await database.tasks.get(taskId) || !await database.occurrences.get(occurrenceId)) throw new Error("Tarefa ou ocorrência não encontrada.");
+    await database.occurrences.update(occurrenceId, { linkedTaskId: taskId });
+  });
+}
+export async function updateOccurrenceStatus(id: string, status: Occurrence["status"]): Promise<void> {
+  await mutate("Operacional", "Alterar status", id, async () => {
+    const current = await database.occurrences.get(id);
+    if (!current) throw new Error("Ocorrência não encontrada.");
+    const record = occurrenceRecordSchema.parse({ ...current, status });
+    await database.occurrences.put(record);
+  });
 }

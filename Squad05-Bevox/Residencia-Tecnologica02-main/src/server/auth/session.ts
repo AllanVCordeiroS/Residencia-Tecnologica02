@@ -8,7 +8,7 @@ import { hasPermission } from "@/server/auth/permissions";
 import type { Acao, Modulo } from "@/schemas/user";
 
 // Ambiente demonstrativo solicitado: mesmos usuários, status e perfis dos mocks.
-// Não utilizar estas credenciais ou este armazenamento em uma operação real.
+// Contas públicas acadêmicas. A assinatura usa um segredo exclusivo do servidor.
 const backend = createDemoBackend();
 
 export const verifyServerSession = (token: unknown) => verifySession(backend, token);

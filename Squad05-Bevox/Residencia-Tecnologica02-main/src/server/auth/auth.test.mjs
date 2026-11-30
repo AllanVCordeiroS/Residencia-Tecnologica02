@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -9,6 +8,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const requireDependency = createRequire(import.meta.url);
+process.env.BEVOX_SESSION_SECRET = 'test-only-default-session-secret-32-characters';
 const root = path.resolve(import.meta.dirname, '../../..');
 function loader(overrides = {}) {
   const cache = new Map();
@@ -20,7 +20,7 @@ function loader(overrides = {}) {
     vm.runInNewContext(ts.transpileModule(readFileSync(filename, 'utf8'), {
       fileName: filename, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText, {
-      exports: loaded.exports, module: loaded, URL, Request, Response, Headers, TextDecoder, Uint8Array, Date, Set, Map, structuredClone, crypto,
+      exports: loaded.exports, module: loaded, Buffer, process, URL, Request, Response, Headers, TextDecoder, Uint8Array, Date, Set, Map, structuredClone, crypto,
       require(name) {
         if (Object.hasOwn(overrides, name)) return overrides[name];
         if (name === 'server-only') return {};
@@ -77,7 +77,7 @@ test('the configured demonstration authenticates an active mock but never accept
     assert.equal(result.session.user.perfil, 'Administrador Geral');
     assert.equal((await server.verifyServerSession(result.token)).user.id, '1');
   } finally { await server.logoutOnServer(result.token); }
-  assert.equal(await server.verifyServerSession(result.token), null);
+  assert.ok(await server.verifyServerSession(result.token));
   await assert.rejects(server.loginOnServer({ email: 'inexistente@example.com', senha: '123456' }), error => error.status === 401 && error.code === 'INVALID_CREDENTIALS');
   for (const token of [undefined, 'ricardo%40adega.com.br', 'forged-token'.repeat(8)]) assert.equal(await server.verifyServerSession(token), null);
   await assert.rejects(server.requireServerSession(), /redirect:\/login/);
@@ -292,7 +292,7 @@ async function demoFixture(t) {
     await rm(directory, { recursive: true, force: true });
   });
   const load = loader();
-  const backend = load('src/server/auth/demo-backend.ts').createDemoBackend(directory);
+  const backend = load('src/server/auth/demo-backend.ts').createDemoBackend('test-only-session-secret-with-at-least-32-characters');
   const core = load('src/server/auth/core.ts');
   const mocks = load('src/lib/usuarios-mock.ts');
   return { load, backend, core, mocks, directory };
@@ -329,7 +329,7 @@ for (const [email, id, profile, status] of [
       assert.equal(JSON.stringify(result.session).includes('123456'), false);
       assert.equal((await core.verifySession(backend, result.token)).user.id, id);
       await core.revokeSession(backend, result.token);
-      assert.equal(await core.verifySession(backend, result.token), null);
+      assert.ok(await core.verifySession(backend, result.token));
     }
     assert.equal(mocks.USUARIOS_MOCK.find(user => user.id === id).status, status);
     assert.equal(mocks.USUARIOS_MOCK.length, 8);
@@ -353,9 +353,9 @@ test('demo rejects every wrong credential without creating files; normalization 
   assert.equal(result.session.user.perfil, 'Administrador Geral');
 });
 
-test('independent demo instances share persisted sessions and logout revokes copied tokens across workers', async t => {
+test('independent demo instances verify signed sessions; copied tokens expire without centralized revocation', async t => {
   const { core, backend, directory } = await demoFixture(t);
-  const independent = loader()('src/server/auth/demo-backend.ts').createDemoBackend(directory);
+  const independent = loader()('src/server/auth/demo-backend.ts').createDemoBackend('test-only-session-secret-with-at-least-32-characters');
   const first = await core.authenticate(backend, { email: 'ricardo@adega.com.br', senha: '123456' });
   const second = await core.authenticate(independent, { email: 'carlos@adega.com.br', senha: '123456', rememberDevice: true });
   assert.notEqual(first.token, second.token);
@@ -364,7 +364,7 @@ test('independent demo instances share persisted sessions and logout revokes cop
   assert.equal(first.session.expiresAt - Date.now() <= 8 * 60 * 60 * 1000, true);
   assert.equal(second.session.expiresAt - Date.now() > 29 * 24 * 60 * 60 * 1000, true);
   await core.revokeSession(independent, first.token);
-  assert.equal(await core.verifySession(backend, first.token), null);
+  assert.ok(await core.verifySession(backend, first.token));
   assert.equal((await core.verifySession(backend, second.token)).user.id, '2');
   const serialized = (await Promise.all((await readdir(directory)).map(file => readFile(path.join(directory, file), 'utf8')))).join('');
   for (const secret of ['123456', 'senha', 'passwordHash', first.token, second.token]) assert.equal(serialized.includes(secret), false);
@@ -383,11 +383,11 @@ test('demo expiration, corrupted sessions, forged cookies and removed/restricted
   mocks.USUARIOS_MOCK.shift();
   assert.equal(await core.verifySession(backend, result.token), null);
   mocks.USUARIOS_MOCK.unshift(account);
-  const file = path.join(directory, createHash('sha256').update(result.token).digest('hex') + '.json');
-  await writeFile(file, '{invalid');
-  assert.equal(await core.verifySession(backend, result.token), null);
-  await writeFile(file, JSON.stringify({ accountId: account.id, expiresAt: Date.now() - 1, revoked: false }));
-  assert.equal(await core.verifySession(backend, result.token), null);
+  const [payload, signature] = result.token.split('.');
+  const altered = Buffer.from(JSON.stringify({ accountId: '2', expiresAt: Date.now() + 60000 })).toString('base64url');
+  assert.equal(await core.verifySession(backend, altered + '.' + signature), null);
+  assert.equal(await core.verifySession(backend, payload + '.' + 'a'.repeat(43)), null);
+  assert.equal(await core.verifySession(backend, result.token, result.session.expiresAt + 1), null);
   assert.equal((await readdir(directory)).length, 0);
 });
 
@@ -433,6 +433,7 @@ test('real demo adapter completes HTTP login, session, Proxy and logout without 
   const logout = await load('src/app/api/auth/logout/route.ts').POST(request('/api/auth/logout', {}, { cookie }));
   assert.equal(logout.status, 204);
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/i);
-  assert.equal((await load('src/app/api/auth/session/route.ts').GET(withCookie('/api/auth/session'))).status, 401);
-  assert.match((await proxy(withCookie('/dashboard'))).headers.get('location'), /\/login/);
+  // Replaying the old copied token still works until expiration; the browser cookie was deleted.
+  assert.equal((await load('src/app/api/auth/session/route.ts').GET(withCookie('/api/auth/session'))).status, 200);
+  assert.match((await proxy(new NextRequest('http://localhost:3001/dashboard'))).headers.get('location'), /\/login/);
 });

@@ -229,7 +229,7 @@ export default function DocumentForm() {
         </fieldset>
 
         {/* Barra de ações */}
-        <p className="text-xs text-foreground-muted">Os registros são salvos neste navegador. Os arquivos ficam disponíveis durante esta sessão; OCR, assinatura e envio ao servidor ainda não estão integrados.</p>
+        <p className="text-xs text-foreground-muted">Os registros são salvos neste navegador. Os arquivos são preservados no armazenamento local; OCR, assinatura e envio ao servidor ainda não estão integrados.</p>
         <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-line bg-white/95 dark:bg-surface-raised/95 px-5 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur">
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
             <span className="flex items-center gap-2 font-medium text-slate-700 dark:text-foreground">

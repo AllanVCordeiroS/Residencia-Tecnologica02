@@ -1,4 +1,7 @@
 "use client";
+import OccurrenceStatusControl from "./OccurrenceStatusControl";
+import { downloadStoredFile } from "@/storage/attachments";
+import ResponsiveContainer from "@/components/ui/MeasuredChart";
 
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
@@ -29,29 +32,22 @@ import {
   Cell,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
 } from "recharts";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { useOccurrencesQuery } from "@/hooks/queries/useOccurrencesQuery";
+import { routineMetrics } from "@/services/operationalMetrics";
+import { useLicensesQuery } from "@/hooks/queries/useLicensesQuery";
+import { dayOffset } from "@/storage/scenario";
 import { useTasksQuery } from "@/hooks/queries/useTasksQuery";
 import { useUnitsQuery } from "@/hooks/queries/useUnitsQuery";
-import { DATA_REFERENCIA_DEMO } from "@/data/mockData";
+
 import type { Task } from "@/types/task";
 import type { Occurrence, OccurrenceSeverity } from "@/types/occurrence";
 
 type RecentTab = "Tarefas" | "Ocorrências";
 type Period = "Hoje" | "7 dias" | "30 dias";
 
-const routineBase = [
-  { unitId: "uo1", name: "Matriz – Recife", planned: 10, completed: 9, inProgress: 1, overdue: 0 },
-  { unitId: "uo2", name: "Unidade Paulista", planned: 9, completed: 7, inProgress: 1, overdue: 1 },
-  { unitId: "uo3", name: "Unidade Jaboatão", planned: 8, completed: 6, inProgress: 1, overdue: 1 },
-  { unitId: "uo4", name: "Unidade Olinda", planned: 7, completed: 5, inProgress: 1, overdue: 1 },
-  { unitId: "uo5", name: "Unidade Cabo", planned: 14, completed: 8, inProgress: 3, overdue: 3 },
-];
-
-const periodMultiplier: Record<Period, number> = { Hoje: 1, "7 dias": 6, "30 dias": 26 };
 const chartColors = ["#10b981", "#3b82f6", "#dbe3ef", "#f43f5e"];
 
 function normalize(value: string) {
@@ -126,7 +122,9 @@ function OccurrenceDetails({ occurrence, onClose }: { occurrence: Occurrence; on
           <div className="sm:col-span-2"><Detail label="Descrição" value={occurrence.description} /></div>
           {occurrence.observations && <div className="sm:col-span-2"><Detail label="Observações adicionais" value={occurrence.observations} /></div>}
         </div>
-        <p className="mt-5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:bg-surface-muted dark:text-foreground-muted">Registro demonstrativo. Anexos e imagens são mantidos apenas durante a sessão da aplicação.</p>
+        <OccurrenceStatusControl id={occurrence.id} />
+        <ul className="mt-4 space-y-2">{[...occurrence.attachments, ...occurrence.images].map((file, index) => <li key={index}>{file.blob ? <button className="text-sm text-blue-600 underline" onClick={() => downloadStoredFile(file)}>{file.name}</button> : <span className="text-xs">{file.name} · arquivo legado indisponível</span>}</li>)}</ul>
+        <p className="mt-5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:bg-surface-muted dark:text-foreground-muted">Registro demonstrativo. Anexos e imagens selecionados são preservados neste navegador.</p>
       </section>
     </div>
   );
@@ -152,7 +150,7 @@ function CreatedNotice() {
 
 export default function CentralOperacoes() {
   const [selectedUnit, setSelectedUnit] = useState("all");
-  const [selectedDate, setSelectedDate] = useState(DATA_REFERENCIA_DEMO);
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toLocaleDateString("sv-SE"));
   const [period, setPeriod] = useState<Period>("Hoje");
   const [activeTab, setActiveTab] = useState<RecentTab>("Tarefas");
   const [showAllOccurrences, setShowAllOccurrences] = useState(false);
@@ -160,6 +158,7 @@ export default function CentralOperacoes() {
 
 
   const { data: units = [], isPending: unitsPending } = useUnitsQuery();
+  const licenses = useLicensesQuery();
   const { data: tasks = [], isPending: tasksPending, isError: tasksError } = useTasksQuery();
   const { data: occurrences = [], isPending: occurrencesPending, isError: occurrencesError } = useOccurrencesQuery();
 
@@ -169,29 +168,10 @@ export default function CentralOperacoes() {
     () => (selectedUnit === "all" ? units : units.filter((unit) => unit.id === selectedUnit)),
     [selectedUnit, units],
   );
-  const multiplier = periodMultiplier[period];
-  const unitRoutineRows = useMemo(() => {
-    const rows = routineBase
-      .filter((item) => selectedUnit === "all" || item.unitId === selectedUnit)
-      .map((item) => ({
-        ...item,
-        planned: item.planned * multiplier,
-        completed: item.completed * multiplier,
-        inProgress: item.inProgress * multiplier,
-        overdue: item.overdue * multiplier,
-      }));
-    return rows;
-  }, [multiplier, selectedUnit]);
-  const routineTotals = useMemo(() => unitRoutineRows.reduce(
-    (totals, item) => ({
-      planned: totals.planned + item.planned,
-      completed: totals.completed + item.completed,
-      inProgress: totals.inProgress + item.inProgress,
-      overdue: totals.overdue + item.overdue,
-    }),
-    { planned: 0, completed: 0, inProgress: 0, overdue: 0 },
-  ), [unitRoutineRows]);
-  const completionRate = routineTotals.planned > 0 ? Math.round((routineTotals.completed / routineTotals.planned) * 100) : 0;
+  const metrics = useMemo(() => routineMetrics(tasks, selectedUnits, selectedDate, period), [tasks, selectedUnits, selectedDate, period]);
+  const unitRoutineRows = metrics.rows;
+  const routineTotals = metrics.totals;
+  const completionRate = metrics.completionRate;
 
   const visibleOccurrences = useMemo(() => {
     const filtered = occurrences
@@ -201,9 +181,7 @@ export default function CentralOperacoes() {
     return filtered;
   }, [occurrences, selectedDate, selectedUnit]);
   const openOccurrences = visibleOccurrences.filter((item) => item.status !== "Resolvida");
-  const visibleTasks = useMemo(() => tasks
-    .filter((task) => selectedUnit === "all" || selectedUnits.some((unit) => taskBelongsToUnit(task, unit.nome)))
-    .slice(0, 5), [selectedUnit, selectedUnits, tasks]);
+  const visibleTasks = metrics.tasks.slice(0, 5);
   const summaryRows = selectedUnits.map((unit) => {
     const routines = unitRoutineRows.find((item) => item.unitId === unit.id);
     const occurrenceCount = visibleOccurrences.filter((item) => item.unitId === unit.id).length;
@@ -215,7 +193,7 @@ export default function CentralOperacoes() {
     { name: "Pendentes", value: Math.max(0, routineTotals.planned - routineTotals.completed - routineTotals.inProgress - routineTotals.overdue) },
     { name: "Atrasadas", value: routineTotals.overdue },
   ].filter((entry) => entry.value > 0);
-  const licensesDue = selectedUnits.reduce((sum, unit) => sum + unit.licencasVencendo, 0);
+  const licensesDue = selectedDate ? (licenses.data ?? []).filter(license => selectedUnits.some(unit => unit.id === license.unidade) && license.dataVencimento >= selectedDate && license.dataVencimento <= dayOffset(selectedDate, 30) && (!license.dataEmissao || license.dataEmissao <= selectedDate)).length : 0;
   const maintenanceAlertCount = tasks.filter((task) => task.category === "Manutenção" && task.status !== "Concluída" && (selectedUnit === "all" || selectedUnits.some((unit) => taskBelongsToUnit(task, unit.nome)))).length;
   const displayedOccurrences = showAllOccurrences ? visibleOccurrences : visibleOccurrences.slice(0, 5);
 
@@ -247,9 +225,9 @@ export default function CentralOperacoes() {
       <Suspense fallback={null}><CreatedNotice /></Suspense>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-        <MetricCard icon={<ClipboardCheck size={22} />} tone="blue" title="Rotinas previstas" value={routineTotals.planned} detail="No período selecionado" delta="+12% este mês" direction="up" />
-        <MetricCard icon={<CheckCircle2 size={22} />} tone="green" title="Concluídas" value={routineTotals.completed} detail={`${completionRate}% das rotinas previstas`} delta="+8% este mês" direction="up" />
-        <MetricCard icon={<AlertTriangle size={22} />} tone="red" title="Ocorrências abertas" value={openOccurrences.length} detail="Precisam de acompanhamento" delta="Acompanhar pendências" direction="down" />
+        <MetricCard icon={<ClipboardCheck size={22} />} tone="blue" title="Rotinas previstas" value={routineTotals.planned} detail="No período selecionado" delta="Registros do período" direction="up" />
+        <MetricCard icon={<CheckCircle2 size={22} />} tone="green" title="Concluídas" value={routineTotals.completed} detail={`${completionRate}% das rotinas previstas`} delta="Conclusão atual" direction="up" />
+        <MetricCard icon={<AlertTriangle size={22} />} tone="red" title="Ocorrências abertas" value={openOccurrences.length} detail="Até a data selecionada" delta="Acompanhar pendências" direction="down" />
         <MetricCard icon={<Clock3 size={22} />} tone="amber" title="Rotinas atrasadas" value={routineTotals.overdue} detail="Fora do prazo planejado" delta="Ver tarefas" direction="down" href="/tarefas" />
       </div>
 
@@ -289,7 +267,7 @@ export default function CentralOperacoes() {
                 </div>
               </div>
             </div>
-            <p className="mt-4 text-[10px] text-slate-400 dark:text-foreground-muted">Valores de referência demonstrativos. O seletor multiplica a amostra para ilustrar períodos maiores.</p>
+            <p className="mt-4 text-[10px] text-slate-400 dark:text-foreground-muted">Rotinas persistidas agrupadas pelo prazo no período. Hoje, prazos ainda não encerrados permanecem pendentes; atraso só ocorre após a data limite.</p>
           </Card>
 
           <Card className="min-w-0 overflow-hidden">
@@ -331,7 +309,7 @@ export default function CentralOperacoes() {
             <div className="space-y-2.5">
               <AlertLink href="/tarefas" icon={<AlertTriangle size={16} />} tone="red" title={`${routineTotals.overdue} rotinas atrasadas`} description="Necessitam de ação imediata" />
               <button type="button" onClick={() => { setActiveTab("Ocorrências"); setShowAllOccurrences(true); document.getElementById("recent-operations")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition hover:bg-slate-50 dark:hover:bg-surface-muted"><AlertIcon tone="red"><CircleAlert size={15} /></AlertIcon><span className="min-w-0 flex-1"><strong className="block text-[11px] font-semibold text-slate-800 dark:text-foreground">{openOccurrences.length} ocorrências em aberto</strong><span className="mt-0.5 block text-[10px] text-slate-400">Aguardando providências</span></span><ChevronRight size={16} className="text-slate-400" /></button>
-              <AlertLink href="/licencas" icon={<Clock3 size={16} />} tone="amber" title={`${licensesDue} renovações próximas do vencimento`} description="Nos próximos 30 dias" />
+              <AlertLink href="/licencas" icon={<Clock3 size={16} />} tone="amber" title={`${licensesDue} renovações próximas do vencimento`} description="Até 30 dias após a data selecionada" />
               <AlertLink href="/tarefas" icon={<Wrench size={16} />} tone="blue" title={`${maintenanceAlertCount} manutenção pendente`} description="Equipamentos e frota das unidades" />
             </div>
           </Card>

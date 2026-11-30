@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import Image from "next/image";
 import React, { useRef } from 'react';
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { companySettingsSchema, DEFAULT_COMPANY_SETTINGS } from "@/services/settingsSchemas";
@@ -73,12 +74,12 @@ export default function EmpresaConfigPage() {
               </div>
             </div>
 
-            <form id="company-settings" key={String(settings.ready)} className="space-y-5" onSubmit={(event) => {
+            <form id="company-settings" key={String(settings.ready)} className="space-y-5" onSubmit={async (event) => {
               event.preventDefault();
               const values = Object.fromEntries(new FormData(event.currentTarget));
               const parsed = companySettingsSchema.safeParse({ ...values, logo: logoPreview });
               if (!parsed.success) { settings.setMessage("Revise os campos obrigatórios, e-mail, CNPJ (14 dígitos), CEP (8 dígitos) e telefone (10 ou 11 dígitos)."); return; }
-              if (settings.save(parsed.data)) settings.setData(parsed.data);
+              if (await settings.save(parsed.data)) settings.setData(parsed.data);
             }}><fieldset disabled={!settings.ready || uploading} className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
@@ -170,7 +171,7 @@ export default function EmpresaConfigPage() {
                 <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center text-white mb-4 shadow-md overflow-hidden">
                   {/* Se houver uma imagem, mostra-a. Senão, mostra o ícone default */}
                   {logoPreview ? (
-                    <img src={logoPreview} alt="Preview do Logo" className="w-full h-full object-cover" />
+                    <Image src={logoPreview} alt="Preview do Logo" width={48} height={48} unoptimized className="w-full h-full object-cover" />
                   ) : (
                     <Box size={24} />
                   )}

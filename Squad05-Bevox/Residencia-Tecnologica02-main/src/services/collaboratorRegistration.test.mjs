@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,11 +16,11 @@ function setup(overrides = {}, globals = {}) {
     const filename = path.join(root, relative);
     const loaded = { exports: {} };
     cache.set(relative, loaded);
-    const compiled = ts.transpileModule(readFileSync(filename, 'utf8'), {
+    const compiled = ts.transpileModule(readFileSync(filename, 'utf8').replace('new DemoDatabase()', 'new DemoDatabase(' + JSON.stringify('test-' + crypto.randomUUID()) + ')'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, fileName: filename,
     }).outputText;
     vm.runInNewContext(compiled, {
-      exports: loaded.exports, module: loaded, structuredClone, crypto, Date, Set, Map, URL, ...globals,
+      exports: loaded.exports, module: loaded, structuredClone, Blob, File, URL, indexedDB, IDBKeyRange, setTimeout, clearTimeout, Event, crypto, Date, Set, Map, URL, ...globals,
       require(name) {
         if (Object.hasOwn(overrides, name)) return overrides[name];
         if (name === 'server-only') return {};
@@ -72,7 +73,7 @@ test('registration inserts into the same users store, inactive and without any p
   const units = await load('src/services/units.ts').getOperationalUnits();
   const input = { ...fixture(), unidadeId: units[0].id, perfil: 'Administrador Geral', status: 'ativo', permissoes: { all: true } };
   const created = await api.registerCollaboratorDemo(input);
-  assert.equal((await users.getUsers()).length, 9);
+  assert.equal((await users.getUsers()).length, 31);
   assert.equal(created.perfil, 'Colaborador');
   assert.equal(created.status, 'inativo');
   assert.equal(created.cadastroPendente, true);
@@ -97,7 +98,7 @@ test('duplicate email is rejected against existing users and concurrent submissi
   const settled = await Promise.allSettled([api.registerCollaboratorDemo(input), api.registerCollaboratorDemo(input)]);
   assert.equal(settled.filter(item => item.status === 'fulfilled').length, 1);
   assert.equal(settled.filter(item => item.status === 'rejected').length, 1);
-  assert.equal((await users.getUsers()).length, 9);
+  assert.equal((await users.getUsers()).length, 31);
 });
 
 test('existing user edit can preserve a registered operational unit and registration metadata, rejecting invented units', async () => {
@@ -117,26 +118,28 @@ test('unavailable and inactive units and failed units service cannot insert a re
   for (const list of [[], [{ id: 'uo1', nome: 'Unidade de teste', ativa: false }]]) {
     const { api, users } = setup({ '@/services/units': { getOperationalUnits: async () => list } });
     await assert.rejects(api.registerCollaboratorDemo(fixture()), /unidade não está disponível/);
-    assert.equal((await users.getUsers()).length, 8);
+    assert.equal((await users.getUsers()).length, 30);
   }
   const { api, users } = setup({ '@/services/units': { getOperationalUnits: async () => { throw new Error('Falha de consulta'); } } });
   await assert.rejects(api.registerCollaboratorDemo(fixture()), /Falha de consulta/);
-  assert.equal((await users.getUsers()).length, 8);
+  assert.equal((await users.getUsers()).length, 30);
 });
 
 test('policy is re-read on submit and malformed/inaccessible preferences block insertion without writing storage', async () => {
   let raw;
-  const window = { localStorage: { getItem: () => raw, setItem: () => assert.fail('Registration must not write local storage') } };
+  const window = { localStorage: { getItem: key => key === "bevox.settings.security" ? raw : null, setItem: () => assert.fail('Registration must not write local storage') } };
   const { api, users, load } = setup({}, { window });
   const defaults = load('src/services/settingsSchemas.ts').DEFAULT_SECURITY_SETTINGS;
   raw = JSON.stringify({ ...defaults, minimum: '10 caracteres' });
   await assert.rejects(api.registerCollaboratorDemo({ ...fixture(), senha: 'Abcd!123', confirmarSenha: 'Abcd!123' }));
-  raw = '{invalid';
-  assert.throws(() => api.readRegistrationPasswordPolicy());
+  const db = load('src/storage/database.ts').database;
+  await db.settings.put({ id: 'bevox.settings.security', value: { minimum: 'inválido' } });
+  await assert.rejects(api.readRegistrationPasswordPolicy());
   await assert.rejects(api.registerCollaboratorDemo(fixture()));
+  await db.settings.delete('bevox.settings.security');
   window.localStorage.getItem = () => { throw new Error('Armazenamento bloqueado'); };
   await assert.rejects(api.registerCollaboratorDemo(fixture()), /Armazenamento bloqueado/);
-  assert.equal((await users.getUsers()).length, 8);
+  assert.equal((await users.getUsers()).length, 30);
 });
 
 test('public registration and legal pages remain accessible, while private routes reject forged session cookies', async () => {

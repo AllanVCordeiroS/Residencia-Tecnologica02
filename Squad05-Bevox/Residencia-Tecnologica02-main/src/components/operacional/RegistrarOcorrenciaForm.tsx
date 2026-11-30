@@ -1,4 +1,5 @@
 "use client";
+import { useUsersQuery } from "@/hooks/queries/useUsersQuery";
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -28,18 +29,17 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useCreateOccurrenceMutation } from "@/hooks/queries/useCreateOccurrenceMutation";
-import { useCreateTaskMutation } from "@/hooks/queries/useCreateTaskMutation";
+
 import { useUnitsQuery } from "@/hooks/queries/useUnitsQuery";
 import { occurrenceFormSchema, type OccurrenceFormValues } from "@/schemas/occurrence";
 import { occurrenceCategories, occurrenceKinds, occurrenceSeverities } from "@/schemas/occurrence";
-import { TASK_OWNERS } from "@/components/tarefas/taskOptions";
-import { DATA_REFERENCIA_DEMO } from "@/data/mockData";
+
 import { useSessionUser } from "@/hooks/useSessionUser";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
-import { linkTaskToOccurrence } from "@/services/occurrences";
+
 import type { OccurrenceFile } from "@/types/occurrence";
-import { useQueryClient } from "@tanstack/react-query";
-import { occurrenceQueryKeys } from "@/lib/occurrence-query-keys";
+
+
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ATTACHMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "doc", "docx"];
@@ -53,7 +53,7 @@ interface PhotoFile {
 }
 
 function toFileInfo(file: File): OccurrenceFile {
-  return { name: file.name, size: file.size, type: file.type || "application/octet-stream" };
+  return { blob: file, name: file.name, size: file.size, type: file.type || "application/octet-stream" };
 }
 
 function formatBytes(bytes: number) {
@@ -80,10 +80,12 @@ function ReviewItem({ label, value }: { label: string; value: ReactNode }) {
 export default function RegistrarOcorrenciaForm() {
   const router = useRouter();
   const usuario = useSessionUser();
-  const queryClient = useQueryClient();
+  const users = useUsersQuery();
+  const TASK_OWNERS = (users.data ?? []).filter(user => user.status === "ativo").map(user => ({ name: user.nome, initials: user.nome.split(" ").slice(0, 2).map(word => word[0]).join("") }));
+
   const { data: units = [], isPending: unitsPending } = useUnitsQuery();
   const createOccurrence = useCreateOccurrenceMutation();
-  const createTask = useCreateTaskMutation();
+
   const [attachments, setAttachments] = useState<File[]>([]);
   const [photos, setPhotos] = useState<PhotoFile[]>([]);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
@@ -105,13 +107,13 @@ export default function RegistrarOcorrenciaForm() {
       unitId: "",
       severity: "" as OccurrenceFormValues["severity"],
       title: "",
-      eventDate: DATA_REFERENCIA_DEMO,
+      eventDate: new Date().toLocaleDateString("sv-SE"),
       eventTime: "10:30",
       description: "",
       owner: "",
       driver: "",
       team: "",
-      resolutionDeadline: DATA_REFERENCIA_DEMO,
+      resolutionDeadline: new Date().toLocaleDateString("sv-SE"),
       priority: "Alta",
       observations: "",
       createLinkedTask: true,
@@ -213,7 +215,8 @@ export default function RegistrarOcorrenciaForm() {
     }
 
     try {
-      const createdOccurrence = await createOccurrence.mutateAsync({
+      const taskOwner = TASK_OWNERS.find(owner => owner.name === data.taskOwner);
+      await createOccurrence.mutateAsync({
         kind: data.kind,
         category: data.category,
         unitId: unit.id,
@@ -229,33 +232,15 @@ export default function RegistrarOcorrenciaForm() {
         resolutionDeadline: data.resolutionDeadline,
         priority: data.priority,
         observations: data.observations,
+        linkedTask: data.createLinkedTask && taskOwner && data.taskDueDate ? {
+          title: 'Ocorrência: ' + data.title, description: data.description, unit: unit.nome, owner: taskOwner.name, initials: taskOwner.initials,
+          category: 'Operação', priority: data.priority === 'Crítica' ? 'Urgente' : data.priority, startDate: data.eventDate, dueDate: data.taskDueDate,
+          subtasks: [], checklist: [], attachments: [...attachments, ...photos.map(photo => photo.file)].map(toFileInfo), createdBy: usuario.nome, createdAt: new Date().toISOString(),
+        } : undefined,
         attachments: attachments.map(toFileInfo),
         images: photos.map(({ file }) => toFileInfo(file)),
       });
 
-      if (data.createLinkedTask) {
-        const taskOwner = TASK_OWNERS.find((owner) => owner.name === data.taskOwner);
-        if (taskOwner && data.taskDueDate) {
-          const createdTask = await createTask.mutateAsync({
-            title: `Ocorrência: ${data.title}`,
-            description: `Tarefa criada a partir da ocorrência ${createdOccurrence.protocol}. ${data.description}`,
-            unit: unit.nome,
-            owner: taskOwner.name,
-            initials: taskOwner.initials,
-            category: "Operação",
-            priority: data.priority === "Crítica" ? "Urgente" : data.priority,
-            startDate: data.eventDate,
-            dueDate: data.taskDueDate,
-            subtasks: [],
-            checklist: [],
-            attachments: [...attachments, ...photos.map(({ file }) => file)].map((file) => ({ name: file.name, size: file.size, type: file.type || "application/octet-stream" })),
-            createdBy: usuario.nome,
-            createdAt: new Date().toISOString(),
-          });
-          await linkTaskToOccurrence(createdOccurrence.id, createdTask.id);
-          await queryClient.invalidateQueries({ queryKey: occurrenceQueryKeys.all });
-        }
-      }
       guard.allowNavigation();
       router.push("/operacional?ocorrencia=registrada");
     } catch (error) {
@@ -264,7 +249,7 @@ export default function RegistrarOcorrenciaForm() {
   }
 
   const taskOwnerValue = TASK_OWNERS.find((owner) => owner.name === values.taskOwner);
-  const submitPending = form.formState.isSubmitting || createOccurrence.isPending || createTask.isPending;
+  const submitPending = form.formState.isSubmitting || createOccurrence.isPending;
 
   return (
     <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5">

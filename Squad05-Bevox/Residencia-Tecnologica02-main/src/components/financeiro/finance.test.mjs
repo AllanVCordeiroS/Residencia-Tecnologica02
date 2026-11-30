@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 ﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
@@ -6,13 +7,15 @@ import ts from 'typescript';
 import { createRequire } from 'node:module';
 const externalRequire = createRequire(import.meta.url);
 // Executa TS existente sem adicionar runner/dependências/configurações globais.
-function loadTS(relative, overrides = {}) {
+function loadTS(relative, overrides = {}, cache = new Map()) {
+  if (cache.has(relative)) return cache.get(relative).exports;
   const filename = path.resolve(process.cwd(), relative);
-  const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8').replace('new DemoDatabase()', 'new DemoDatabase(' + JSON.stringify('test-' + crypto.randomUUID()) + ')'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const mod = { exports: {} };
+  cache.set(relative, mod);
   const localRequire = (name) => {
     if (name in overrides) return overrides[name];
-    if (name.startsWith('@/')) return loadTS('src/' + name.slice(2) + '.ts', overrides);
+    if (name.startsWith('@/')) return loadTS('src/' + name.slice(2) + '.ts', overrides, cache);
     return externalRequire(name);
   };
   new Function('require', 'module', 'exports', compiled)(localRequire, mod, mod.exports);
@@ -60,10 +63,10 @@ test('CSV preserva aspas, BOM, decimais e neutraliza fórmulas', () => {
   assert.ok(csv.includes('"Cliente ""A"""'));
   assert.ok(csv.includes('"10,25"'));
 });
-test('serviço preserva exemplos, isola snapshots, valida unidade e salva em memória', async () => {
+test('serviço preserva exemplos, isola snapshots, valida unidade e salva no IndexedDB', async () => {
   const service = loadTS('src/services/finance.ts', { '@/services/units': { getOperationalUnits: async () => [{ id: 'uo1', nome: 'Matriz', ativa: true }, { id: 'off', ativa: false }] } });
   const initial = await service.getFinanceEntries();
-  assert.equal(initial.length, 7);
+  assert.equal(initial.length, 180);
   assert.equal(initial.find(e => e.contraparte === 'Ambev Brasil').valor, 24800);
   initial[0].valor = -100;
   assert.equal((await service.getFinanceEntries())[0].valor, 24800);
@@ -71,6 +74,6 @@ test('serviço preserva exemplos, isola snapshots, valida unidade e salva em mem
   await assert.rejects(service.saveFinanceEntry({ ...base, valor: 0 }));
   const saved = await service.saveFinanceEntry(base);
   assert.equal(saved.demonstrativo, false);
-  assert.equal((await service.getFinanceEntries()).length, 8);
+  assert.equal((await service.getFinanceEntries()).length, 181);
 });
 

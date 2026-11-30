@@ -26,7 +26,8 @@ import { Switch } from "@/components/ui/switch";
 import { Field, FormSection, inputClass } from "@/components/usuarios/form-section";
 import { PermissionMatrix } from "@/components/usuarios/permission-matrix";
 import { UnitsChecklist } from "@/components/usuarios/units-checklist";
-import { PERMISSOES_POR_PERFIL, UNIDADES } from "@/lib/usuarios-mock";
+import { useUnitsQuery } from "@/hooks/queries/useUnitsQuery";
+import { PERMISSOES_POR_PERFIL, UNIDADES as LEGACY_UNITS } from "@/lib/usuarios-mock";
 import { PERFIS, type Acao, type Modulo, type Perfil, type Permissoes } from "@/types/usuarios";
 
 const clonar = (p: Permissoes): Permissoes => JSON.parse(JSON.stringify(p));
@@ -34,6 +35,8 @@ const clonar = (p: Permissoes): Permissoes => JSON.parse(JSON.stringify(p));
 
 export default function UserForm({ id, initialValues }: { id?: string; initialValues?: UserFormValues }) {
   const router = useRouter();
+  const unitsQuery = useUnitsQuery();
+  const UNIDADES = [...new Set([...(unitsQuery.data ?? []).map(unit => unit.nome), ...LEGACY_UNITS])];
   const defaults: UserFormValues = initialValues ?? {
     nome: "", email: "", cargo: "", telefone: "", unidade: "", perfil: "Colaborador",
     unidadesAutorizadas: [], permissoes: clonar(PERMISSOES_POR_PERFIL.Colaborador),
@@ -72,7 +75,7 @@ export default function UserForm({ id, initialValues }: { id?: string; initialVa
     if (unidade === "Todas as unidades" || units.size === UNIDADES.length) return "Todas as unidades";
     if (units.size === 0) return "—";
     return `${units.size} unidade(s)`;
-  }, [unidadesAutorizadas, unidade]);
+  }, [unidadesAutorizadas, unidade, UNIDADES.length]);
 
   const salvar = handleSubmit(async (data) => {
     try {
@@ -116,7 +119,7 @@ export default function UserForm({ id, initialValues }: { id?: string; initialVa
           </div>
         </header>
 
-        <p className="mt-4 text-xs text-foreground-muted">Os dados são mantidos em memória durante a navegação e serão restaurados ao recarregar. Nenhum convite é enviado.</p>
+        <p className="mt-4 text-xs text-foreground-muted">Os dados são preservados no IndexedDB deste navegador. Nenhum convite é enviado.</p>
         {errors.root && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">{errors.root.message}</p>}
         <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
           <div className="min-w-0 space-y-6">
@@ -203,7 +206,7 @@ export default function UserForm({ id, initialValues }: { id?: string; initialVa
                   </div>
                 </div>
                 <p className="max-w-xs text-xs text-blue-700 dark:text-blue-300 sm:text-right">
-                  Configuração local em memória. O controle efetivo de acesso depende de integração com o servidor.
+                  Permissões demonstrativas locais. O controle efetivo de acesso depende de integração com o servidor.
                 </p>
               </div>
             </FormSection>

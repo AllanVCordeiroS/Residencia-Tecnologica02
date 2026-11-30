@@ -7,7 +7,7 @@ export default function Footer() {
           <strong className="font-semibold text-slate-800 dark:text-foreground">
             BEVOX Analytics Studio
           </strong>{" "}
-          • Adega Distribution Ltda.
+          • BEVOX Demo Edition · Ambiente de demonstração — dados fictícios
         </p>
       </div>
     </footer>

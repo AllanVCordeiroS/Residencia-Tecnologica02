@@ -77,6 +77,7 @@ export async function authenticate(backend: AuthBackend | null, input: unknown, 
 }
 
 export async function revokeSession(backend: AuthBackend | null, token: unknown) {
-  // Uma sessão só é válida enquanto existir no armazenamento do adaptador.
+  // The adapter defines revocation. The stateless demo removes the browser cookie
+  // at the HTTP layer; a copied signed token remains valid until expiration.
   if (backend && isSessionToken(token)) await backend.revokeSession(token);
 }

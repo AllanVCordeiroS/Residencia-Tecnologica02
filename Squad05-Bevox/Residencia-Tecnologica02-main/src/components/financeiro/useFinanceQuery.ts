@@ -8,7 +8,7 @@ export function useFinanceQuery() {
 export function useFinanceMutation() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: saveFinanceEntry,
+    mutationFn: (input: Parameters<typeof saveFinanceEntry>[0]) => saveFinanceEntry(input),
     scope: { id: "finance-memory" },
     onSuccess: async () => {
       client.setQueryData(financeQueryKey, await getFinanceEntries());

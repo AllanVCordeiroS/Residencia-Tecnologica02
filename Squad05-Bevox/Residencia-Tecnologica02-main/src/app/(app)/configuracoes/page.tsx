@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 const configurationLinks = [
+  { href: "/configuracoes/demonstracao", label: "Ambiente de demonstração", description: "Backup, importação e restauração dos dados fictícios locais.", icon: Settings },
   {
     href: "/configuracoes/integracoes-auditoria",
     label: "Integrações e Auditoria",

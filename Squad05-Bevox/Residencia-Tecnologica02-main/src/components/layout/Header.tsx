@@ -18,7 +18,8 @@ import {
 import { useSessionUser } from "@/hooks/useSessionUser";
 import { tituloDaRota } from "@/config/navigation";
 import { empresaDemo } from "@/data/mockData";
-import { alertasDemo } from "@/data/mockData";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { getAlerts, setAlertState } from "@/services/notifications";
 import { useAuth } from "@/providers/AuthProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
 
@@ -36,7 +37,10 @@ export default function Header({
   const usuario = useSessionUser();
   const [notificacoesAbertas, setNotificacoesAbertas] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
-  const [notificacoesLidas, setNotificacoesLidas] = useState<string[]>([]);
+  const alerts = useQuery({ queryKey: ["notifications"], queryFn: getAlerts });
+  const alertasDemo = alerts.data ?? [];
+  const notificacoesLidas = alertasDemo.filter(alert => alert.read).map(alert => alert.id);
+  const read = useMutation({ mutationFn: (ids: string[]) => Promise.all(ids.map(id => setAlertState(id, true))) });
   const notificacoesRef = useRef<HTMLDivElement>(null);
   const perfilRef = useRef<HTMLDivElement>(null);
 
@@ -134,7 +138,7 @@ export default function Header({
             <Bell className="h-5 w-5" aria-hidden="true" />
             {naoLidas.length > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-surface-raised" aria-hidden="true" />}
           </button>
-          {notificacoesAbertas && <div className="absolute right-0 top-12 z-50 w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface-raised shadow-xl shadow-slate-900/15"><div className="flex items-center justify-between border-b border-line px-4 py-3"><div><h2 className="text-sm font-bold text-foreground">Notificações</h2><p className="mt-0.5 text-[11px] text-foreground-muted">{naoLidas.length} não lidas</p></div>{naoLidas.length > 0 && <button type="button" onClick={() => setNotificacoesLidas(alertasDemo.map((alerta) => alerta.id))} className="text-[11px] font-semibold text-blue-600 dark:text-blue-300">Marcar todas como lidas</button>}</div><ul className="max-h-80 overflow-y-auto divide-y divide-line">{alertasDemo.map((alerta) => { const lida = notificacoesLidas.includes(alerta.id); return <li key={alerta.id} className={`flex gap-3 px-4 py-3 ${lida ? "opacity-60" : "bg-blue-50/50 dark:bg-blue-950/20"}`}><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-500" aria-hidden="true" /><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-foreground">{alerta.titulo}</p><p className="mt-1 text-[11px] leading-4 text-foreground-muted">{alerta.descricao}</p></div>{!lida && <button type="button" title="Marcar como lida" aria-label={`Marcar ${alerta.titulo} como lida`} onClick={() => setNotificacoesLidas((lidas) => [...lidas, alerta.id])} className="self-start rounded-md p-1 text-slate-400 hover:text-emerald-600"><Check className="h-4 w-4" /></button>}</li>; })}</ul><Link href="/configuracoes/notificacoes" onClick={() => setNotificacoesAbertas(false)} className="flex items-center justify-center gap-2 border-t border-line px-4 py-3 text-xs font-semibold text-blue-600 dark:text-blue-300"><ExternalLink className="h-3.5 w-3.5" /> Notificações</Link></div>}
+          {notificacoesAbertas && <div className="absolute right-0 top-12 z-50 w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface-raised shadow-xl shadow-slate-900/15"><div className="flex items-center justify-between border-b border-line px-4 py-3"><div><h2 className="text-sm font-bold text-foreground">Notificações</h2><p className="mt-0.5 text-[11px] text-foreground-muted">{naoLidas.length} não lidas</p></div>{naoLidas.length > 0 && <button type="button" onClick={() => read.mutate(alertasDemo.map(alerta => alerta.id))} className="text-[11px] font-semibold text-blue-600 dark:text-blue-300">Marcar todas como lidas</button>}</div><ul className="max-h-80 overflow-y-auto divide-y divide-line">{alertasDemo.map((alerta) => { const lida = notificacoesLidas.includes(alerta.id); return <li key={alerta.id} className={`flex gap-3 px-4 py-3 ${lida ? "opacity-60" : "bg-blue-50/50 dark:bg-blue-950/20"}`}><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-500" aria-hidden="true" /><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-foreground">{alerta.titulo}</p><p className="mt-1 text-[11px] leading-4 text-foreground-muted">{alerta.descricao}</p></div>{!lida && <button type="button" title="Marcar como lida" aria-label={`Marcar ${alerta.titulo} como lida`} onClick={() => read.mutate([alerta.id])} className="self-start rounded-md p-1 text-slate-400 hover:text-emerald-600"><Check className="h-4 w-4" /></button>}</li>; })}</ul><Link href="/notificacoes" onClick={() => setNotificacoesAbertas(false)} className="flex items-center justify-center gap-2 border-t border-line px-4 py-3 text-xs font-semibold text-blue-600 dark:text-blue-300"><ExternalLink className="h-3.5 w-3.5" /> Notificações</Link></div>}
         </div>
         {/* Sininho visual legado, mantido fora do fluxo. */}
         <span
