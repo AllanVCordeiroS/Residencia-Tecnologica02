@@ -1,210 +1,304 @@
 <p align="center">
-  <img src="Squad05-Bevox/Residencia-Tecnologica02-main/public/logo-bevox.png" alt="BEVOX - Distribuição de bebidas, plataforma de gestão B2B" width="420" />
+  <img src="Squad05-Bevox/Residencia-Tecnologica02-main/public/bevox-logo-oficial.png" alt="BEVOX" width="300" />
 </p>
 
-# BEVOX
+# BEVOX — Plataforma de Gestão Corporativa
 
-**Plataforma B2B SaaS para gestão de conformidade, auditoria preventiva e controle de alvarás e licenças em Centros de Distribuição de Bebidas (CDDs).**
+**Squad 05 | Residência Tecnológica — Porto Digital / Embarque Digital**
 
----
+Protótipo acadêmico de uma plataforma B2B para gestão corporativa, conformidade regulatória e acompanhamento operacional de Centros de Distribuição de Bebidas (CDDs).
+
+**Acesse a plataforma:** [https://bevox-demo.vercel.app](https://bevox-demo.vercel.app)
 
 ## Sumário
 
-1. [Resumo](#1-resumo)
-2. [Contextualização e problema](#2-contextualização-e-problema)
-3. [Objetivos](#3-objetivos)
-4. [Escopo funcional](#4-escopo-funcional)
-5. [Requisitos não funcionais](#5-requisitos-não-funcionais)
-6. [Arquitetura e tecnologias](#6-arquitetura-e-tecnologias)
-7. [Organização do código](#7-organização-do-código)
+1. [Sobre o projeto](#1-sobre-o-projeto)
+2. [Objetivos](#2-objetivos)
+3. [Funcionalidades](#3-funcionalidades)
+4. [Tecnologias](#4-tecnologias)
+5. [Arquitetura](#5-arquitetura)
+6. [Estrutura do projeto](#6-estrutura-do-projeto)
+7. [Persistência de dados](#7-persistência-de-dados)
 8. [Instalação e execução](#8-instalação-e-execução)
-9. [Equipe](#9-equipe)
-10. [Contexto acadêmico](#10-contexto-acadêmico)
+9. [Autenticação e segurança](#9-autenticação-e-segurança)
+10. [Testes e contribuição](#10-testes-e-contribuição)
+11. [Limitações e evolução](#11-limitações-e-evolução)
+12. [Equipe e contexto acadêmico](#12-equipe-e-contexto-acadêmico)
 
----
+## 1. Sobre o projeto
 
-## 1. Resumo
+O BEVOX centraliza informações de unidades operacionais, documentos, licenças, tarefas, ocorrências, finanças e usuários em uma única interface. A proposta é substituir controles dispersos em planilhas por uma visão integrada, facilitando o acompanhamento de prazos, responsabilidades e indicadores gerenciais.
 
-O BEVOX é uma aplicação web que centraliza o acompanhamento de documentos regulatórios de Centros de Distribuição de Bebidas, permitindo visualizar prazos de vencimento, classificar documentos por nível de risco e antecipar renovações. O projeto adota uma abordagem de governança legal preventiva, substituindo o controle manual em planilhas por uma interface única, filtrável por unidade operacional.
+### 1.1. Contextualização do problema
 
-## 2. Contextualização e problema
+Centros de Distribuição de Bebidas precisam acompanhar documentos como alvarás de funcionamento, licenças ambientais (CPRH), AVCB, laudos SPDA e licenças sanitárias. A perda de prazos pode acarretar multas, interrupções operacionais e custos imprevistos. A gestão descentralizada também dificulta a identificação de pendências e a tomada de decisão.
 
-Os CDDs operam sob regulamentação rigorosa e precisam manter diversas licenças ativas simultaneamente, entre elas:
+## 2. Objetivos
 
-- Alvará de Funcionamento
-- Licença Ambiental (CPRH)
-- AVCB do Corpo de Bombeiros
-- Laudo SPDA
-- Licença da Vigilância Sanitária
+### 2.1. Objetivo geral
 
-A gestão desses documentos em planilhas manuais favorece a perda de prazos, o que pode resultar em:
+Desenvolver uma plataforma web que consolide informações corporativas e apoie a gestão preventiva de riscos regulatórios e operacionais em múltiplas unidades.
 
-| Consequência | Impacto |
-|---|---|
-| Interdição e lacre dos galpões | Paralisação da operação |
-| Multas e autos de infração aplicados pelos órgãos reguladores | Custo financeiro não previsto |
-| Interrupção da distribuição aos Pontos de Venda (PDVs) | Perda de receita e de clientes |
-| Falta de previsibilidade de custos e prazos de renovação | Desorganização operacional |
+### 2.2. Objetivos específicos
 
-## 3. Objetivos
+- Centralizar documentos, licenças e informações das unidades.
+- Acompanhar vencimentos, pendências e responsabilidades.
+- Apoiar o gerenciamento de tarefas, ocorrências e lançamentos financeiros.
+- Disponibilizar indicadores, relatórios e notificações.
+- Demonstrar fluxos de autenticação, cadastro e perfis de acesso.
+- Manter uma arquitetura modular, tipada e preparada para evolução.
 
-### Objetivo geral
+## 3. Funcionalidades
 
-Desenvolver uma plataforma web que consolide a situação regulatória de múltiplos CDDs e apoie a tomada de decisão preventiva sobre vencimentos de licenças e alvarás.
-
-### Objetivos específicos
-
-- Classificar os documentos em três níveis de risco: **Crítico**, **Atenção** e **Conforme**, de acordo com o prazo restante para o vencimento.
-- Permitir a visualização individual por unidade (CDD Recife, CDD Jaboatão e CDD Caruaru) e a visão consolidada.
-- Oferecer busca e filtros que agilizem a consulta de documentos.
-- Apresentar alertas preventivos sobre prazos críticos.
-- Projetar a evolução dos vencimentos ao longo do tempo por meio de visualizações gráficas.
-- Estruturar o código de modo que os dados simulados possam ser substituídos por uma API real sem alterar a camada de interface.
-
-## 4. Escopo funcional
-
-### Módulo 1: Autenticação e acesso
-
-| Código | Requisito |
-|---|---|
-| RF01 | Autenticação de usuário por e-mail e senha. |
-| RF02 | Cadastro de usuário com nome, e-mail, senha e vínculo a uma unidade base. |
-| RF03 | Gestão de sessão do usuário ativo e opção de encerrar a sessão. |
-
-### Módulo 2: Painel principal
-
-| Código | Requisito |
-|---|---|
-| RF04 | Indicadores de resumo com o total de documentos e a divisão por nível de risco (Conformes, Atenção e Críticos). |
-| RF05 | Gráfico de projeção temporal de vencimentos e renovações. |
-| RF06 | Painel de alertas preventivos, baseado na data limite da licença e no tempo médio de tramitação no órgão emissor. |
-| RF07 | Panorama de risco por unidade operacional. |
-
-### Módulo 3: Documentos e unidades
-
-| Código | Requisito |
-|---|---|
-| RF08 | Seletor de unidade, alternando entre um CDD específico e a visão consolidada. |
-| RF09 | Busca por nome do documento e filtro por status (Todos, Críticos, Atenção e Conformes). |
-| RF10 | Consulta de data de vencimento, órgão emissor e status, com ações de visualização e download de documentos. |
-| RF11 | Gestão multiunidade, com contadores de pendências por CDD. |
-
-### Critério de classificação de risco
-
-| Status | Prazo para o vencimento |
-|---|---|
-| Crítico | até 30 dias |
-| Atenção | de 31 a 90 dias |
-| Conforme | acima de 90 dias |
-
-## 5. Requisitos não funcionais
-
-| Código | Requisito |
-|---|---|
-| RNF01 | Interface construída com Tailwind CSS, seguindo um design system de paleta executiva e layout responsivo. |
-| RNF02 | Aplicação em Next.js (App Router), sem dependência de infraestrutura externa na fase de front-end. |
-| RNF03 | Boa densidade de informação, com estados visuais de interação (hover e foco) e acessibilidade básica por teclado. |
-| RNF04 | Dados tipados em TypeScript, em formato compatível com o JSON esperado de futuras rotas de API. |
-
-## 6. Arquitetura e tecnologias
-
-| Camada | Tecnologia | Situação no repositório |
+| Módulo | Rota | Recursos contemplados no código |
 |---|---|---|
-| Framework | Next.js 16 (App Router) | Declarado no `package.json`; `npm run dev` executa `next dev` com Turbopack. |
-| Interface | React 19 | Dependência declarada. |
-| Linguagem | TypeScript 5 | Configurado no projeto. |
-| Estilização | Tailwind CSS v4 | Dependências e configuração presentes. |
-| Gerenciamento de estado e cache | TanStack Query (`@tanstack/react-query`) | Stack solicitada para requisições client-side; ainda não consta nas dependências. |
-| Validação de dados | Zod | Dependência declarada; schemas centralizados em `src/schemas/` são a convenção definida. |
-| Banco de dados e ORM | PostgreSQL + Prisma ORM | Stack solicitada; ainda não consta nas dependências nem na configuração atual. |
-| Visualização de dados | Recharts | Dependência declarada para gráficos. |
-| Ícones | Lucide React | Dependência declarada para iconografia. |
-| Qualidade de código | ESLint 9 | Configurado para análise estática. |
+| Dashboard Geral | `/dashboard` | Indicadores consolidados, gráficos, alertas, distribuição por unidade e tarefas recentes. |
+| Gestão de Unidades | `/unidades` | Listagem, cadastro, edição, ações e exportação de informações. |
+| Documentos | `/documentos` | Cadastro, consulta, edição, exclusão condicionada a vínculos, importação, anexos, metadados, validade e rascunhos. |
+| Licenças e Alvarás | `/licencas` | Cadastro, acompanhamento de vigência, ações e vínculos com documentos. |
+| Tarefas | `/tarefas` | Central de tarefas, criação, detalhes, responsáveis e acompanhamento de status. |
+| Gestão Operacional | `/operacional` | Central de operações, registro de ocorrências e controle de status. |
+| Gestão Financeira | `/financeiro` | Indicadores, lançamentos financeiros e ações sobre registros. |
+| Relatórios e Indicadores | `/relatorios` | Visualizações gerenciais, evolução de indicadores e exportação. |
+| Usuários e Permissões | `/usuarios` | Listagem, cadastro, edição, detalhes e matriz de permissões. |
+| Configurações | `/configuracoes` | Dados da empresa, segurança, preferências, notificações, parâmetros financeiros, integrações e auditoria, ambiente de demonstração. |
+| Notificações | `/notificacoes` | Central de notificações e gerenciamento de estados de leitura. |
+| Autenticação | `/login`, `/cadastro` | Login, encerramento de sessão e solicitação de cadastro de colaborador. |
 
-O código atual ainda contém dados simulados e não configura as integrações com TanStack Query, PostgreSQL ou Prisma. Atualize esta tabela quando essas dependências e integrações forem adicionadas ao projeto.
+A interface conta ainda com navegação lateral, cabeçalho, componentes reutilizáveis e temas claro, escuro e conforme a preferência do sistema operacional.
 
-## 7. Organização do código
+### 3.1. Acompanhamento de validade documental
 
-O projeto Next.js está em `Squad05-Bevox/Residencia-Tecnologica02-main/`. A árvore abaixo representa a organização existente e identifica a pasta de schemas como convenção a ser criada:
+O serviço `src/services/documents.ts` calcula a validade a partir da data de vencimento: documentos vencidos recebem status `Vencido`; prazos de até 5 dias recebem sinalização crítica e de 6 a 30 dias recebem sinalização de atenção. Documentos sem data definida são apresentados com prazo indeterminado. Essas regras descrevem especificamente o serviço de documentos, não uma classificação universal dos demais módulos.
+
+## 4. Tecnologias
+
+| Tecnologia | Versão declarada | Finalidade |
+|---|---|---|
+| Node.js | 26.x | Ambiente de execução configurado no projeto. |
+| Next.js | 16.4.6 | Framework web, App Router, layouts e Route Handlers. |
+| React / React DOM | 19.2.8 | Construção das interfaces. |
+| TypeScript | ^5 | Tipagem e contratos de dados. |
+| Tailwind CSS | ^4 | Estilização e responsividade. |
+| TanStack Query | ^5.107.1 | Consultas, mutações e cache de dados. |
+| React Hook Form | ^7.91.0 | Gerenciamento de formulários. |
+| Hook Form Resolvers | ^5.9.2 | Integração de validação aos formulários. |
+| Zod | ^4.6.7 | Validação de dados e schemas. |
+| Dexie.js | ^4.4.7 | Abstração e acesso ao IndexedDB. |
+| IndexedDB | API do navegador | Persistência local de registros e anexos. |
+| Recharts | ^3.10.1 | Gráficos e indicadores. |
+| Lucide React | ^1.55.0 | Ícones da interface. |
+| ESLint | ^9 | Análise estática. |
+| tsx / fake-indexeddb | ^4.23.15 / ^6.2.8 | Execução de testes TypeScript e simulação do IndexedDB em testes. |
+
+As versões acima correspondem ao `package.json`; o `package-lock.json` registra a resolução das dependências.
+
+## 5. Arquitetura
+
+A aplicação utiliza o App Router do Next.js e separa a interface, os serviços de domínio, a validação e a persistência local. A autenticação demonstrativa possui uma camada de servidor dentro do próprio Next.js, sem um backend independente.
+
+### 5.1. Fluxo dos dados corporativos
+
+```mermaid
+flowchart TD
+    A[Páginas e componentes React] --> B[Hooks e TanStack Query]
+    B --> C[Serviços de domínio]
+    C --> D[Schemas Zod e regras de negócio]
+    D --> E[Repositórios e Dexie.js]
+    E --> F[(IndexedDB no navegador)]
+    F --> E
+    E --> C
+    C --> B
+    B --> A
+```
+
+Fluxo representativo dos módulos que utilizam hooks de consulta; alguns componentes acessam diretamente os serviços.
+
+### 5.2. Fluxo de autenticação
+
+```mermaid
+flowchart LR
+    A[Login no navegador] --> B[Route Handler Next.js]
+    B --> C[Validação de conta demonstrativa]
+    C --> D[Sessão assinada no servidor]
+    D --> E[Cookie HttpOnly]
+    E --> F[Verificação de sessão nas rotas protegidas]
+```
+
+## 6. Estrutura do projeto
 
 ```text
 Residencia-Tecnologica02-main/
-├── public/                         # Arquivos estáticos
-├── src/
-│   ├── app/                        # App Router e layouts da aplicação
-│   │   ├── (app)/                  # Rotas dos módulos da aplicação
-│   │   │   ├── [modulo]/
-│   │   │   ├── configuracoes/
-│   │   │   ├── dashboard/
-│   │   │   ├── documentos/
-│   │   │   ├── financeiro/
-│   │   │   ├── licencas/
-│   │   │   ├── relatorios/
-│   │   │   ├── tarefas/
-│   │   │   ├── unidades/
-│   │   │   ├── users/
-│   │   │   └── usuarios/
-│   │   ├── login/
-│   │   ├── globals.css
-│   │   ├── layout.tsx
-│   │   └── page.tsx
-│   ├── components/                 # Componentes reutilizáveis organizados por módulo
-│   │   ├── configuracoes/
-│   │   ├── dashboard/
-│   │   ├── documentos/
-│   │   ├── layout/
-│   │   ├── login/
-│   │   ├── relatorios/
-│   │   ├── tarefas/
-│   │   ├── ui/
-│   │   ├── unidades/
-│   │   ├── users/
-│   │   └── usuarios/
-│   ├── config/                     # Configurações, como navegação
-│   ├── data/                       # Dados simulados
-│   ├── hooks/                      # Hooks compartilhados
-│   ├── lib/                        # Utilitários e lógica auxiliar
-│   ├── mocks/                      # Dados mockados
-│   ├── schemas/                    # Schemas Zod centralizados (pasta a criar)
-│   ├── services/                   # Serviços de acesso a dados
-│   └── types/                      # Interfaces e definições TypeScript globais
-├── package.json
-└── README.md
+├── README.md
+└── Squad05-Bevox/
+    └── Residencia-Tecnologica02-main/
+        ├── public/             # Logos, imagens e arquivos estáticos
+        ├── scripts/            # Testes e verificação de produção
+        ├── src/
+        │   ├── app/            # Rotas, layouts e endpoints de autenticação
+        │   │   ├── (app)/      # Módulos da área corporativa
+        │   │   ├── api/auth/   # Login, logout e sessão
+        │   │   ├── cadastro/
+        │   │   └── login/
+        │   ├── components/     # Componentes de interface por módulo
+        │   ├── config/         # Navegação e configurações
+        │   ├── data/           # Dados iniciais e opções de formulários
+        │   ├── hooks/          # Hooks e consultas/mutações
+        │   ├── lib/            # Utilitários e regras auxiliares
+        │   ├── mocks/          # Dados demonstrativos
+        │   ├── providers/      # Contextos de autenticação e consultas
+        │   ├── schemas/        # Schemas Zod compartilhados
+        │   ├── server/auth/    # Lógica de autenticação no servidor
+        │   ├── services/       # Serviços de domínio
+        │   ├── storage/        # Banco local, repositórios, seed e backup
+        │   ├── types/          # Tipos e interfaces TypeScript
+        │   └── proxy.ts        # Controle de acesso às rotas
+        ├── .env.example
+        ├── .gitignore
+        ├── package.json
+        ├── package-lock.json
+        └── next.config.ts
 ```
 
-`src/types/` já existe e contém as definições compartilhadas. `src/schemas/` ainda não existe; ao criar schemas Zod, mantenha-os centralizados nessa pasta, em vez de declará-los em arquivos `page.tsx`.
+## 7. Persistência de dados
+
+### 7.1. Banco local
+
+O projeto utiliza IndexedDB por meio do Dexie.js. O banco `bevox-demo-edition` é inicializado no navegador com dados demonstrativos. Os serviços realizam operações de leitura e escrita, preservando registros entre recarregamentos da página no mesmo navegador e origem.
+
+| Grupo | Tabelas |
+|---|---|
+| Cadastro | `units`, `users` |
+| Conformidade | `documents`, `licenses` |
+| Operações | `tasks`, `occurrences`, `finance` |
+| Administração | `settings`, `notifications`, `audit` |
+| Infraestrutura local | `attachments`, `counters`, `meta` |
+
+### 7.2. Inicialização, anexos e backup
+
+- `src/storage/seed.ts`: população inicial dos dados.
+- `src/storage/initialize.ts`: inicialização e migração de documentos locais legados.
+- `src/storage/attachments.ts`: armazenamento e acesso aos anexos.
+- `src/storage/backup.ts`: exportação, validação e importação de backups e restauração do ambiente demonstrativo.
+- `src/storage/repositories/records.ts`: operações compartilhadas de persistência.
+
+Não é necessário instalar PostgreSQL, Prisma, Docker ou configurar Supabase para executar esta versão. Os dados corporativos não são sincronizados entre dispositivos. Limpar os dados do site pode apagar registros locais; exporte um backup antes de fazê-lo.
 
 ## 8. Instalação e execução
 
-**Pré-requisitos:** Node.js 20.9 ou superior e npm. O Next.js 16 utilizado pelo projeto não oferece suporte a Node.js 18.
+### 8.1. Pré-requisitos
+
+- Git (para clonar o repositório).
+- Node.js 26.x, conforme o campo `engines` do projeto.
+- npm e navegador com IndexedDB habilitado.
+
+### 8.2. Obter o projeto
 
 ```bash
 git clone https://github.com/AllanVCordeiroS/Residencia-Tecnologica02.git
 cd Residencia-Tecnologica02/Squad05-Bevox/Residencia-Tecnologica02-main
-cd Residencia-Tecnologica02/Squad05-Bevox/Residencia-Tecnologica02-main
-npm install
+npm ci
+```
+
+Se utilizar o ZIP, extraia-o e abra no terminal a pasta interna que contém `package.json`.
+
+### 8.3. Configurar a variável de ambiente
+
+No PowerShell (Windows):
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+No Bash (Linux/macOS):
+
+```bash
+cp .env.example .env.local
+```
+
+Gere um segredo aleatório:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Cole o valor gerado no arquivo `.env.local`:
+
+```dotenv
+BEVOX_SESSION_SECRET=SUBSTITUA_PELO_SEGREDO_GERADO
+```
+
+O servidor exige um segredo de pelo menos 32 caracteres. Não publique o segredo nem o arquivo `.env.local` no GitHub.
+
+### 8.4. Executar a aplicação
+
+```bash
 npm run dev
 ```
 
-A aplicação fica disponível em [http://localhost:3000](http://localhost:3000).
+Acesse [http://localhost:3000](http://localhost:3000).
 
-Outros scripts disponíveis:
+### 8.5. Executar em modo de produção
 
-| Comando | Descrição |
+```bash
+npm run build
+npm run start
+```
+
+A plataforma está disponibilizada na Vercel no endereço informado: [https://bevox-demo.vercel.app](https://bevox-demo.vercel.app). Para configurar uma nova publicação, utilize a pasta interna do projeto como diretório raiz e defina `BEVOX_SESSION_SECRET` nas variáveis de ambiente do servidor.
+
+## 9. Autenticação e segurança
+
+### 9.1. Acesso demonstrativo
+
+**Link de acesso:** [https://bevox-demo.vercel.app](https://bevox-demo.vercel.app)
+
+| Campo | Valor |
 |---|---|
-| `npm run build` | Gera a versão de produção e valida a compilação. |
-| `npm run start` | Executa a versão de produção. |
-| `npm run lint` | Executa a análise estática com ESLint. |
+| E-mail | `ricardo@adega.com.br` |
+| Senha | `123456` |
+| Perfil | Administrador Geral |
 
-### Boas Práticas de Desenvolvimento e Contribuição
+Essas credenciais são públicas e pertencem ao cenário acadêmico definido no código. Não utilize senhas reais nesse ambiente.
 
-1. Não declare schemas ou validações Zod dentro de arquivos `page.tsx`; centralize-os em `src/schemas/`.
-2. Mantenha tipos e interfaces compartilhados em `src/types/`.
-3. Execute `npm run build` localmente para validar a compilação antes de abrir um Pull Request para a `main`.
+### 9.2. Implementação
 
-## 9. Equipe
+- Route Handlers para login, logout e consulta de sessão.
+- Sessões assinadas com HMAC-SHA256 e verificadas no servidor.
+- Cookie HttpOnly e verificação de expiração da sessão.
+- Perfis demonstrativos: Administrador Geral, Gestor de Unidade, Financeiro, Operacional e Colaborador.
+- Solicitação de cadastro de colaborador com validação de dados e registro local de informações não secretas.
 
-Integrantes em ordem alfabética:
+A autenticação utiliza contas demonstrativas predefinidas no servidor. Solicitações locais de cadastro e alterações de usuários não constituem provisionamento de novas contas de autenticação. O logout remove o cookie; tokens previamente copiados não possuem revogação centralizada nesta versão. A persistência local não oferece isolamento multiusuário equivalente ao de um banco remoto com autorização no servidor.
+
+## 10. Testes e contribuição
+
+| Comando | Finalidade |
+|---|---|
+| `npm run dev` | Executar em desenvolvimento. |
+| `npm run build` | Gerar a compilação de produção. |
+| `npm run start` | Iniciar a aplicação compilada. |
+| `npm run lint` | Executar a análise estática. |
+| `npm test` | Executar os testes automatizados encontrados em `src/`. |
+
+O repositório contém testes relacionados à autenticação, armazenamento, cenários demonstrativos, usuários, licenças, finanças, relatórios, notificações e componentes de interface. O script `scripts/production-smoke.mjs` também está presente para verificações de produção.
+
+### 10.1. Boas práticas
+
+- Preservar a organização modular existente e os contratos TypeScript.
+- Reutilizar componentes, serviços e schemas compartilhados.
+- Manter segredos e arquivos de ambiente fora do versionamento.
+- Executar lint, testes e build antes de enviar alterações para a branch principal.
+
+## 11. Limitações e evolução
+
+O BEVOX é um protótipo acadêmico funcional com dados demonstrativos e persistência local. Não é apresentado como um serviço SaaS pronto para produção. Não há integração configurada com PostgreSQL, Prisma ou Supabase nesta versão.
+
+Possíveis evoluções incluem persistência remota compartilhada, autenticação com contas reais, autorização de operações no servidor, isolamento entre empresas e unidades, armazenamento remoto de anexos e integração com serviços externos. Essas melhorias são propostas futuras, não funcionalidades confirmadas.
+
+## 12. Equipe e contexto acadêmico
+
+### 12.1. Integrantes — Squad 05
 
 - Allan Vinícius
 - Arthur Santiago
@@ -213,6 +307,10 @@ Integrantes em ordem alfabética:
 - Matheus Felipe
 - Thays Fernanda
 
-## 10. Contexto acadêmico
+### 12.2. Residência Tecnológica
 
-Projeto desenvolvido no âmbito da **Residência Tecnológica (Porto Digital / Embarque Digital)**, que tem como empresa parceira a **Motiron Technologies**.
+Projeto desenvolvido no âmbito da **Residência Tecnológica (Porto Digital / Embarque Digital)**, em parceria com a **Motiron Technologies**, como exercício de desenvolvimento de uma solução tecnológica voltada à gestão corporativa e à conformidade regulatória.
+
+---
+
+<p align="center">BEVOX • Squad 05 • Residência Tecnológica</p>
